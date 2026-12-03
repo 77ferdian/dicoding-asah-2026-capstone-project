@@ -14,9 +14,10 @@ import { useLocale } from '../../contexts/LocaleContext';
 
 export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
   const { t } = useLocale();
-  const [granularity, setGranularity] = useState('daily');
+  const [granularity, setGranularity] = useState('monthly');
   const [selectedAspect, setSelectedAspect] = useState('rasa');
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
+  const [selectedYear, setSelectedYear] = useState('2026');
 
   const aspectNames = {
     rasa: t.aspectRasa,
@@ -107,7 +108,15 @@ export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
     ],
   };
 
-  const periodData = timeSeries?.[granularity] || fallbackData[granularity];
+  const periodData = granularity === 'monthly'
+    ? (timeSeries?.monthly || fallbackData.monthly)
+    : (timeSeries?.daily || fallbackData.daily);
+
+  const monthlySource = timeSeries?.monthly || fallbackData.monthly;
+  const yearOptions = [...new Set(monthlySource
+    .map((item) => getMonthKey(item.period).slice(0, 4))
+    .filter(Boolean))].sort();
+
   const monthOptions = [...new Set(
     (timeSeries?.daily || fallbackData.daily)
       .map((item) => String(item.period).slice(0, 7))
@@ -115,14 +124,18 @@ export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
   )].sort();
 
   useEffect(() => {
-    if (monthOptions.length && !monthOptions.includes(selectedMonth)) {
-      setSelectedMonth(monthOptions[monthOptions.length - 1]);
+    if (yearOptions.length && !yearOptions.includes(selectedYear)) {
+      setSelectedYear(yearOptions[yearOptions.length - 1]);
     }
-  }, [monthOptions.join(','), selectedMonth]);
+  }, [yearOptions.join(','), selectedYear]);
+
+  const filteredMonthlyData = granularity === 'monthly'
+    ? periodData.filter((item) => getMonthKey(item.period).startsWith(selectedYear))
+    : [];
 
   const filteredPeriodData = granularity === 'daily'
     ? periodData.filter((item) => String(item.period).startsWith(selectedMonth))
-    : periodData;
+    : filteredMonthlyData;
 
   let chartData;
   if (granularity === 'daily') {
@@ -143,12 +156,17 @@ export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
       };
     });
   } else {
-    chartData = filteredPeriodData.map((item) => ({
-      period: formatMonthLabel(item.period),
-      monthKey: getMonthKey(item.period),
-      positive: item[`${selectedAspect}Positive`] || 0,
-      negative: item[`${selectedAspect}Negative`] || 0,
-    }));
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    chartData = monthNames.map((monthName, index) => {
+      const monthKey = `${selectedYear}-${String(index + 1).padStart(2, '0')}`;
+      const item = filteredPeriodData.find((entry) => getMonthKey(entry.period) === monthKey);
+      return {
+        period: monthName,
+        monthKey,
+        positive: item?.[`${selectedAspect}Positive`] || 0,
+        negative: item?.[`${selectedAspect}Negative`] || 0,
+      };
+    });
   }
 
   const handleChartClick = (state) => {
