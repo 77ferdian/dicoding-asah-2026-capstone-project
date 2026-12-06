@@ -1,5 +1,10 @@
 # API Contracts — Analytics, Benchmarking & AI Insights
 
+> **Pembaruan Hasil Mentoring 1 & Diskusi Kelompok (4 Des 2026)**:
+> - `GET /reviews/summary`: Menambahkan field `lastRefreshedAt` (`MAX(scraping_date)`).
+> - `GET /competitors/benchmarking`: Menyertakan ringkasan AI Generative (`pros`, `cons`) dari 100 review/kompetitor, distribusi rating, dan kata kunci dominan (tanpa sentimen ABSA).
+> - `POST /ai/chat`: Endpoint baru untuk Chatbot AI di bilah kanan dashboard.
+
 **Base URL**: `http://<server>:5000`  
 **Auth**: Semua endpoint di file ini memerlukan `Authorization: Bearer <accessToken>`
 

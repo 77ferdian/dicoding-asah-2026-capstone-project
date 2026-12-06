@@ -1,5 +1,11 @@
 # 03 — Backend Express.js
 
+> **Pembaruan Hasil Mentoring 1 & Diskusi Kelompok (4 Des 2026)**:
+> 1. **Batch Inference, Bukan Real-Time**: Model AI/ABSA hanya dipanggil secara *batch* saat ada data *scraping* baru (hasil akhir disimpan ke PostgreSQL), bukan berjalan setiap kali user membuka web.
+> 2. **Kompetitor**: Batching 100 review/kompetitor via Apify ke tabel terpisah + ringkasan AI Generative (**Kelebihan & Kekurangan**), distribusi bintang rating, dan Word Cloud (tanpa sentimen ABSA).
+> 3. **Ekspansi Cabang**: Survei *ad-hoc* dengan rumus kompetitor terkuat (`review × bintang`) dan faktor pendukung (`+1` per POI seperti sekolah/universitas).
+> 4. **Keamanan & Log Pembaruan**: Tambahkan `express-rate-limit` dan sertakan `lastRefreshedAt` (`MAX(scraping_date)`) di endpoint summary.
+
 **Penanggung Jawab**: Ahmad Ghilman (AIFS)  
 **Runtime**: Node.js 20 LTS + Express.js 4.x  
 **Server**: AWS EC2 Ubuntu 22.04 + PM2

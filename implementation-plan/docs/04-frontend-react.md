@@ -1,4 +1,10 @@
-# 04 — Frontend React.js (Vite)
+# 04 — Frontend React.js
+
+> **Pembaruan Hasil Mentoring 1 & Diskusi Kelompok (4 Des 2026)**:
+> 1. **Embed Streamlit ke React**: Dashboard analitik menggunakan Streamlit yang terkoneksi langsung ke PostgreSQL (bukan CSV statis) dan di-embed ke halaman React via `<iframe>`.
+> 2. **Indikator Last Refresh**: Dashboard wajib menampilkan tanggal pembaruan data terakhir (`last_refresh` / `scraping_date`).
+> 3. **Chatbot AI (Bilah Kanan)**: Panel asisten AI di sisi kanan layar (mirip panel AI di IDE) untuk merangkum hasil dashboard.
+> 4. **Dark Mode**: Dukungan toggle tema gelap/terang (`dark:` Tailwind) di seluruh halaman. (Vite)
 
 **Penanggung Jawab**: Panji Arya Maulana (AIFS)  
 **Framework**: React.js v18 + Vite  

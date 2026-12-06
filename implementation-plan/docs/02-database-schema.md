@@ -1,5 +1,12 @@
 # 02 — Database Schema (PostgreSQL)
 
+> **Pembaruan Hasil Mentoring 1 & Diskusi Kelompok (4 Des 2026)**:
+> 1. **Single Source of Truth**: Seluruh data terpusat di PostgreSQL; Streamlit terkoneksi langsung ke PostgreSQL (bukan CSV statis).
+> 2. **Batching & Anti-Duplikasi**: Setiap ulasan wajib memiliki `unique_identifier` dan `scraping_date` agar proses *batching* tidak terduplikasi dan dapat menampilkan log `last_refresh` di dashboard.
+> 3. **Pemisahan Tabel Lintang Bakso vs Kompetitor**:
+>    - **Lintang Bakso**: `reviews_raw_lintang` (staging) → *cleaning* → `reviews` (produksi dengan sentimen & 4 aspek ABSA).
+>    - **Kompetitor**: `competitor_reviews_raw` → `competitor_reviews_clean` (100 review/kompetitor via Apify) → `competitor_ai_summary` (ringkasan Kelebihan & Kekurangan oleh AI Generative, tanpa model ABSA).
+
 **Penanggung Jawab**: Ferdian  
 **Database**: AWS RDS PostgreSQL 15.x  
 **Database Name**: `lintang_bakso_db`
