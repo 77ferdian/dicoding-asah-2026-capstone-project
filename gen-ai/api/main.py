@@ -31,7 +31,9 @@ async def lifespan(app: FastAPI):
     if not os.getenv("API_KEY", "").strip():
         logger.warning("API_KEY tidak diset; autentikasi X-API-Key dinonaktifkan (mode dev).")
     if not hasattr(app.state, "llm_transport"):
-        app.state.llm_transport = None
+        # provider nyata Gemini (utama)/Groq (cadangan); key dari `.env`.
+        from generative.llm import default_transport
+        app.state.llm_transport = default_transport
     app.state.llm_cache = ResponseCache()
     try:
         registry = ModelRegistry()

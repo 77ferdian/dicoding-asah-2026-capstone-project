@@ -136,7 +136,11 @@ def test_error_transport_generik_dibungkus_llm_error():
         client.generate("halo")
 
 
-def test_generate_tanpa_api_key_dan_tanpa_transport_gagal_jelas():
-    client = LLMClient(api_key=None, transport=None)
+def test_generate_tanpa_api_key_dan_tanpa_transport_gagal_jelas(monkeypatch):
+    # isolasi env supaya `.env` (kunci asli) tidak ikut terbaca
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr("generative.llm._load_dotenv_done", True)
+    client = LLMClient(api_key=None, transport=None, load_env=False)
     with pytest.raises(LLMError, match="API key"):
         client.generate("halo")

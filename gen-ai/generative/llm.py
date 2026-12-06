@@ -1,9 +1,10 @@
 """Klien LLM ringan dengan konfigurasi environment, timeout, dan error terstruktur.
 
-Tujuan: memanggil LLM (Gemini/Groq) lewat `transport`, tanpa mengunci API key,
-tanpa crash ketika provider lambat/kuota habis/input tidak valid, dan tanpa
-memerlukan SDK provider spesifik. `transport` dapat disuntikkan untuk tes atau
-untuk adapter provider nyata.
+Tujuan: memanggil LLM (Gemini/Groq) tanpa crash ketika provider lambat/
+kuota habis/input tidak valid, dan tanpa mengunci API key.
+Default transport `generative.providers.default_transport` memakai SDK provider
+resmi (`google-genai` Gemini utama, `groq` Groq cadangan); `transport` bisa
+disuntikkan untuk tes atau adapter kustom.
 
 Provider dipilih dari environment:
 - `LLM_PROVIDER` eksplisit: `gemini` | `groq`.
@@ -69,6 +70,12 @@ class LLMRequest:
 LLMTransport = Callable[[LLMRequest], str]
 
 
+def default_transport(req: LLMRequest) -> str:
+    """Transport provider nyata (Gemini/Groq); impor lambat hindari circular import."""
+    from generative.providers import default_transport as _impl
+    return _impl(req)
+
+
 def _truthy_env(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
@@ -107,8 +114,10 @@ def _is_quota_error(exc: BaseException) -> bool:
 class LLMClient:
     """Klien LLM provider-agnostik.
 
-    Tidak memanggil jaringan secara langsung; `transport` bertanggung jawab.
-    Semua error dari transport dinormalisasi ke kelas `LLMError`.
+    Bila `transport` tidak disuntik, memakai `default_transport` (provider nyata
+    Gemini/Groq) dengan API key dari `.env`. Bila `transport` disuntik, jaringan
+    tidak dipanggil oleh klien ini (adapter memutuskan). Semua error dari
+    transport dinormalisasi ke kelas `LLMError`.
     """
 
     def __init__(
@@ -194,9 +203,7 @@ class LLMClient:
                     "API key LLM belum diset. Isi GEMINI_API_KEY/GROQ_API_KEY atau "
                     "berikan `transport`."
                 )
-            raise LLMNotConfiguredError(
-                "Transport LLM belum dikonfigurasi. Sediakan `transport` adapter provider."
-            )
+            transport = default_transport
 
         req = LLMRequest(
             prompt=clean_prompt,
