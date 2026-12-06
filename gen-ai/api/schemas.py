@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -78,3 +78,37 @@ class HealthResponse(BaseModel):
 class ErrorResponse(BaseModel):
     error: str
     detail: Optional[str] = None
+
+
+# -------------------- Generative chat (Task 4) --------------------
+
+AspectName = Literal["rasa", "harga", "pelayanan", "tempat"]
+
+CHAT_INTENTS = ("tanya_sentimen", "minta_saran_bisnis", "analisis_kompetitor", "di_luar_konteks")
+
+
+class ChatIn(BaseModel):
+    question: str = Field(..., min_length=3, max_length=2000,
+                          examples=["Bagaimana sentimen pelanggan soal harga?"])
+    aspect: Optional[AspectName] = Field(None, description="Aspek: rasa/harga/pelayanan/tempat")
+    timeRange: Optional[str] = Field(None, description="Rentang waktu, contoh: last_month/last_week/all")
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def strip_and_check_blank(cls, v):
+        if isinstance(v, str):
+            stripped = v.strip()
+            if not stripped:
+                raise ValueError("Pertanyaan tidak boleh kosong.")
+            return stripped
+        return v
+
+
+class ChatResponse(BaseModel):
+    intent: str = Field(..., description="tanya_sentimen | minta_saran_bisnis | analisis_kompetitor | di_luar_konteks")
+    answer: str
+    evidence: List[Dict] = Field(default_factory=list)
+    cached: bool = False
+    executiveSummary: Optional[str] = None
+    actionableRecommendations: List[str] = Field(default_factory=list)
+    statistik: Optional[Dict] = None

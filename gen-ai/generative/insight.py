@@ -162,6 +162,12 @@ def _parse_insight(raw: str) -> dict:
     return {"executiveSummary": summary.strip(), "actionableRecommendations": recs}
 
 
+def _compact_per_business(per_business: Mapping[str, dict], limit: int = 8) -> dict:
+    """Ambil hanya `limit` bisnis dengan ulasan terbanyak untuk prompt."""
+    names = sorted(per_business, key=lambda n: per_business[n].get("total_reviews", 0), reverse=True)
+    return {name: per_business[name] for name in names[:limit]}
+
+
 def generate_insight(
     intent: str,
     question: str,
@@ -171,7 +177,7 @@ def generate_insight(
     time_range: str = "all",
     llm_client: Optional[LLMClient] = None,
     transport=None,
-    evidence_limit: int = 8,
+    evidence_limit: int = 4,
 ) -> dict:
     """Bangun prompt terstruktur + panggil LLM; kembalikan insight terstruktur.
 
@@ -180,12 +186,16 @@ def generate_insight(
     """
     items = [dict(r) for r in reviews if r is not None]
     stats = compute_statistics(items)
+    # Prompt harus ringkas agar tidak melebihi batas; per_business hanya untuk analisis kompetitor.
+    prompt_stats = {k: v for k, v in stats.items() if k != "per_business"}
+    if intent == "analisis_kompetitor":
+        prompt_stats["per_business"] = _compact_per_business(stats.get("per_business", {}), limit=5)
     context = {
         "question": question,
         "business_name": business_name,
         "aspect": aspect,
         "time_range": time_range,
-        "statistik": json.dumps(stats, ensure_ascii=False, indent=2),
+        "statistik": json.dumps(prompt_stats, ensure_ascii=False),
         "evidence": _format_evidence(items, limit=evidence_limit),
     }
     prompt = render(intent, context) + _OUTPUT_JSON

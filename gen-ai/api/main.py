@@ -8,8 +8,14 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from api.schemas import (AspectResponse, BatchIn, ErrorResponse, HealthResponse,
-                         ReviewIn, SentimentResponse, SummaryResponse)
+from api.schemas import (AspectResponse, BatchIn, ChatIn, ChatResponse,
+                         ErrorResponse, HealthResponse, ReviewIn, SentimentResponse,
+                         SummaryResponse)
+from generative.db import filter_kompetitor, filter_lintang, load_dummy_reviews
+from generative.errors import (LLMError, LLMInvalidInputError, LLMNotConfiguredError,
+                               LLMQuotaExceededError, LLMTimeoutError)
+from generative.insight import generate_insight
+from generative.router import DI_LUAR_KONTEKS, classify_intent, infer_aspect
 from src.predict import ModelRegistry
 
 load_dotenv()
@@ -126,3 +132,116 @@ def predict_sentiment(body: ReviewIn, reg: ModelRegistry = Depends(get_registry)
 def summarize(body: BatchIn, reg: ModelRegistry = Depends(get_registry)):
     """Agregat banyak ulasan per aspek (input statistik untuk fitur generatif)."""
     return reg.summarize(body.texts, body.min_confidence)
+
+
+# -------------------- Generative chat --------------------
+
+_OOC_ANSWER = (
+    "Maaf, saya hanya bisa membantu pertanyaan seputar Lintang Bakso dan ulasan "
+    "pelanggannya (rasa, harga, pelayanan, tempat, sentimen, saran bisnis, atau "
+    "perbandingan dengan kompetitor berdasarkan ulasan). Pertanyaan di luar konteks "
+    "itu tidak bisa saya jawab."
+)
+
+_LLM_TIMEOUT_MSG = "Layanan AI sedang sibuk, mohon tunggu sebentar atau coba lagi nanti."
+_LLM_QUOTA_MSG = "Kuota AI habis saat ini, coba lagi nanti."
+
+
+def _evidence_items(reviews, limit: int = 8) -> list[dict]:
+    """Ekstrak cuplikan bukti ulasan terstruktur."""
+    items: list[dict] = []
+    for review in reviews:
+        if len(items) >= limit:
+            break
+        text = str(review.get("review") or review.get("review_text") or "").strip()
+        if not text:
+            continue
+        aspek = [
+            a for a in ("rasa", "harga", "pelayanan", "tempat")
+            if str(review.get(a) or "").strip().lower() in ("positive", "negative", "positif", "negatif")
+        ]
+        sentimen = str(review.get("sentiment") or "").strip().lower()
+        if sentimen not in ("positive", "negative"):
+            sentimen = "positive" if str(review.get("rating") or "0").strip() in ("4", "5") else "negative"
+        items.append({
+            "usaha": review.get("business_name") or review.get("place_name") or "",
+            "ulasan": text,
+            "sentimen": sentimen,
+            "aspek": aspek,
+        })
+    return items
+
+
+@app.post("/chat", response_model=ChatResponse, tags=["generative"],
+          responses=_errors, dependencies=[Depends(verify_api_key)])
+def chat(body: ChatIn, request: Request):
+    """Chatbot Lintang Bakso: 4 intent, bukti ulasan, penanganan error LLM + caching.
+
+    Intent diarahkan oleh `generative.router`. Untuk intent di luar konteks,
+    ditolak sopan tanpa memanggil LLM. Untuk intent in-konteks, statistik dummy/DB
+    + bukti ulasan disisipkan ke prompt terstruktur lalu LLM memanggil.
+    """
+    intent = classify_intent(body.question)
+    if intent == DI_LUAR_KONTEKS:
+        return ChatResponse(
+            intent=DI_LUAR_KONTEKS,
+            answer=_OOC_ANSWER,
+            evidence=[],
+            cached=False,
+        )
+
+    # ---- data ulasan (DB belum siap -> dummy CSV dari gen-ai/datasets) ----
+    all_reviews = load_dummy_reviews("all")
+    lintang_reviews = filter_lintang(all_reviews)
+    kompetitor_reviews = filter_kompetitor(all_reviews)
+
+    if intent == "analisis_kompetitor":
+        reviews = all_reviews
+    else:
+        reviews = lintang_reviews
+
+    aspect = body.aspect or infer_aspect(body.question) or "semua aspek"
+    time_range = body.timeRange or "all"
+
+    transport = getattr(request.app.state, "llm_transport", None)
+
+    try:
+        insight = generate_insight(
+            intent=intent,
+            question=body.question,
+            reviews=reviews,
+            business_name="Lintang Bakso",
+            aspect=aspect,
+            time_range=time_range,
+            transport=transport,
+        )
+    except LLMInvalidInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except LLMQuotaExceededError as exc:
+        raise HTTPException(status_code=503, detail=_LLM_QUOTA_MSG) from exc
+    except LLMTimeoutError as exc:
+        raise HTTPException(status_code=503, detail=_LLM_TIMEOUT_MSG) from exc
+    except LLMNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Layanan AI belum dikonfigurasi. Isi API key LLM atau aktifkan provider.",
+        ) from exc
+    except LLMError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Gagal memanggil LLM. Silakan coba lagi nanti.",
+        ) from exc
+
+    evidence = _evidence_items(reviews, limit=8)
+    executive_summary = insight.get("executiveSummary", "")
+    actionable = insight.get("actionableRecommendations", []) or []
+
+    return ChatResponse(
+        intent=intent,
+        answer=executive_summary,
+        evidence=evidence,
+        cached=False,
+        executiveSummary=executive_summary,
+        actionableRecommendations=actionable,
+        statistik=insight.get("statistik"),
+    )
