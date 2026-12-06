@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from api.schemas import (AspectResponse, BatchIn, ChatIn, ChatResponse,
                          ErrorResponse, HealthResponse, ReviewIn, SentimentResponse,
                          SummaryResponse)
+from generative.cache import ResponseCache
 from generative.db import filter_kompetitor, filter_lintang, load_dummy_reviews
 from generative.errors import (LLMError, LLMInvalidInputError, LLMNotConfiguredError,
                                LLMQuotaExceededError, LLMTimeoutError)
@@ -29,6 +30,9 @@ async def lifespan(app: FastAPI):
     global registry
     if not os.getenv("API_KEY", "").strip():
         logger.warning("API_KEY tidak diset; autentikasi X-API-Key dinonaktifkan (mode dev).")
+    if not hasattr(app.state, "llm_transport"):
+        app.state.llm_transport = None
+    app.state.llm_cache = ResponseCache()
     try:
         registry = ModelRegistry()
         logger.info("Model dimuat: %s", registry.loaded_aspects)
@@ -204,6 +208,7 @@ def chat(body: ChatIn, request: Request):
     time_range = body.timeRange or "all"
 
     transport = getattr(request.app.state, "llm_transport", None)
+    cache = getattr(request.app.state, "llm_cache", None)
 
     try:
         insight = generate_insight(
@@ -214,6 +219,7 @@ def chat(body: ChatIn, request: Request):
             aspect=aspect,
             time_range=time_range,
             transport=transport,
+            cache=cache,
         )
     except LLMInvalidInputError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -240,7 +246,7 @@ def chat(body: ChatIn, request: Request):
         intent=intent,
         answer=executive_summary,
         evidence=evidence,
-        cached=False,
+        cached=bool(insight.get("cached", False)),
         executiveSummary=executive_summary,
         actionableRecommendations=actionable,
         statistik=insight.get("statistik"),

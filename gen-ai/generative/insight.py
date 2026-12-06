@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable, Mapping, Optional
 
+from generative.cache import ResponseCache
 from generative.llm import LLMClient
 from generative.prompts import render
 
@@ -178,6 +179,7 @@ def generate_insight(
     llm_client: Optional[LLMClient] = None,
     transport=None,
     evidence_limit: int = 4,
+    cache: Optional[ResponseCache] = None,
 ) -> dict:
     """Bangun prompt terstruktur + panggil LLM; kembalikan insight terstruktur.
 
@@ -190,6 +192,24 @@ def generate_insight(
     prompt_stats = {k: v for k, v in stats.items() if k != "per_business"}
     if intent == "analisis_kompetitor":
         prompt_stats["per_business"] = _compact_per_business(stats.get("per_business", {}), limit=5)
+
+    cache_key = None
+    if cache is not None:
+        cache_key = ResponseCache.make_key(
+            intent=intent,
+            question=question,
+            business_name=business_name,
+            aspect=aspect,
+            time_range=time_range,
+            statistik=stats,
+            parameters={"evidence_limit": evidence_limit},
+        )
+        cached = cache.get(cache_key)
+        if cached is not None:
+            out = dict(cached)
+            out["cached"] = True
+            return out
+
     context = {
         "question": question,
         "business_name": business_name,
@@ -203,4 +223,7 @@ def generate_insight(
     raw = client.generate(prompt)
     insight = _parse_insight(raw)
     insight["statistik"] = stats
+    insight["cached"] = False
+    if cache is not None and cache_key is not None:
+        cache.set(cache_key, insight)
     return insight
