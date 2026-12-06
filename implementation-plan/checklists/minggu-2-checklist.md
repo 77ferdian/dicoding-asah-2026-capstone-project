@@ -8,22 +8,22 @@
 ## 👤 Ahmad Ghilman (AIFS) — Backend Auth & Core Endpoints
 
 ### Autentikasi
-- [ ] Implementasi `POST /users` dengan validasi Joi
-- [ ] Implementasi `UsersRepository.addUser()` + `bcrypt.hash(password, 10)`
-- [ ] Implementasi `verifyUsername()` untuk cek duplikat
-- [ ] Implementasi `POST /authentications` (login)
-- [ ] `AuthRepository.verifyCredentials()` menggunakan `bcrypt.compare()`
-- [ ] Generate `accessToken` (15 menit) + `refreshToken` via `tokenManager.js`
-- [ ] Simpan `refreshToken` ke tabel `authentications`
-- [ ] Implementasi `PUT /authentications` (refresh token)
-- [ ] Implementasi `DELETE /authentications` (logout) → hapus dari DB
+- [x] Implementasi `POST /users` dengan validasi Joi
+- [x] Implementasi `UsersRepository.addUser()` + `bcrypt.hash(password, 10)`
+- [x] Implementasi `verifyUsername()` untuk cek duplikat
+- [x] Implementasi `POST /authentications` (login)
+- [x] `AuthRepository.verifyCredentials()` menggunakan `bcrypt.compare()`
+- [x] Generate `accessToken` (15 menit) + `refreshToken` via `tokenManager.js`
+- [x] Simpan `refreshToken` ke tabel `authentications`
+- [x] Implementasi `PUT /authentications` (refresh token)
+- [x] Implementasi `DELETE /authentications` (logout) → hapus dari DB
 
 ### Middleware & Auth Guard
-- [ ] Implementasi `authMiddleware.js` (verify JWT Bearer)
+- [x] Implementasi `authMiddleware.js` (verify JWT Bearer)
 - [ ] Test: request tanpa token → 401
 - [ ] Test: token expired → 401
 - [ ] Test: token valid → `req.userId` terisi
-- [ ] Setup CORS untuk izinkan origin frontend
+- [x] Setup CORS untuk izinkan origin frontend
 
 ### Testing Postman
 - [ ] Import collection Postman
@@ -72,8 +72,8 @@
 - [ ] Jalankan seed data businesses (`001_seed_businesses.sql`)
 - [ ] Import sample data ulasan untuk testing (10–20 baris)
 - [ ] Verifikasi seluruh query di `ReviewsRepository` jalan dengan data sample
-- [ ] Update file `.env.example` dengan semua variabel terbaru
-- [ ] Pastikan `.gitignore` sudah benar (`.env` tidak ter-commit)
+- [x] Update file `.env.example` dengan semua variabel terbaru
+- [x] Pastikan `.gitignore` sudah benar (`.env` tidak ter-commit)
 
 ## 👤 Annisa Ramadhani (DS) — Data Cleaning
 

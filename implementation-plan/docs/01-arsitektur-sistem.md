@@ -1,5 +1,11 @@
 # 01 — Arsitektur Sistem
 
+> **Pembaruan Hasil Mentoring 1 & Diskusi Kelompok (4 Des 2026)**:
+> - **Single Source of Truth (PostgreSQL)**: Seluruh data terpusat di PostgreSQL. Streamlit terkoneksi langsung ke PostgreSQL dan di-embed ke React via `<iframe>`.
+> - **Pipeline Batching**: `API (Apify/Places) → Tabel Staging → Cleaning → Proses ML (ABSA 4 Aspek) → Tabel Produksi` dengan penanda `unique_identifier` & `scraping_date` (`last_refresh`).
+> - **Kompetitor**: Batching 100 review/kompetitor via Apify ke tabel terpisah, dirangkum oleh AI Generative (Kelebihan & Kekurangan) tanpa model sentimen ABSA.
+> - **Ekspansi Cabang**: Survei *ad-hoc* dengan rumus kompetitor terkuat (`review × bintang`) dan faktor pendukung (`+1` per POI).
+
 ## Overview
 
 Platform ini dibangun menggunakan **decoupled full-stack architecture** dengan 4 layer utama yang saling berkomunikasi via REST API.

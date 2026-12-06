@@ -7,25 +7,25 @@
 
 - [ ] Buat organisasi / repo GitHub `A26-CS065/lintang-bakso`
 - [ ] Setup branch protection: `main` (production), `develop` (staging)
-- [ ] Buat `.gitignore` yang mengecualikan `.env`, `node_modules/`, `__pycache__/`
+- [x] Buat `.gitignore` yang mengecualikan `.env`, `node_modules/`, `__pycache__/`
 - [ ] Tambahkan `README.md` root dengan gambaran proyek
 - [ ] Daftarkan akun AWS (Free Tier) — EC2 + RDS
 - [ ] Buat AWS RDS PostgreSQL instance (`lintang_bakso_db`)
 - [ ] Test koneksi RDS dari lokal via psql
-- [ ] Simpan credential RDS di `.env.example` (tanpa nilai asli)
+- [x] Simpan credential RDS di `.env.example` (tanpa nilai asli)
 - [ ] Buat database dan jalankan `001_init_schema.sql`
 
 ## 👤 Ahmad Ghilman (AIFS) — Backend Contract & Scaffolding
 
-- [ ] Buat dokumen kontrak API (endpoint, request/response, kode error)
-- [ ] Review dan finalisasi dengan tim → semua setuju sebelum lanjut
-- [ ] `npm init` di folder `backend/`
-- [ ] Install dependencies: express, pg, bcrypt, jsonwebtoken, joi, cors, dotenv
-- [ ] Buat struktur folder modular (`src/services/`, `src/middlewares/`, dll.)
-- [ ] Implementasi `server.js` dengan semua route terdaftar
-- [ ] Implementasi exception classes (`ClientError`, `InvariantError`, dll.)
-- [ ] Implementasi `errorHandler.js` global
-- [ ] Implementasi `dbPool.js` dan test koneksi PostgreSQL
+- [x] Buat dokumen kontrak API (endpoint, request/response, kode error)
+- [x] Review dan finalisasi dengan tim → semua setuju sebelum lanjut
+- [x] `npm init` di folder `backend/`
+- [x] Install dependencies: express, pg, bcrypt, jsonwebtoken, joi, cors, dotenv
+- [x] Buat struktur folder modular (`src/services/`, `src/middlewares/`, dll.)
+- [x] Implementasi `server.js` dengan semua route terdaftar
+- [x] Implementasi exception classes (`ClientError`, `InvariantError`, dll.)
+- [x] Implementasi `errorHandler.js` global
+- [x] Implementasi `dbPool.js` dan test koneksi PostgreSQL
 - [ ] Test API dengan Postman (endpoint dasar `GET /` → 200 OK)
 
 ## 👤 Panji Arya Maulana (AIFS) — Frontend Mockup & Scaffolding
@@ -35,13 +35,13 @@
   - [ ] Halaman Dashboard (metric cards + charts + filter)
   - [ ] Tab Competitor Benchmarking
 - [ ] Mockup disetujui tim sebelum Minggu 2
-- [ ] `npm create vite@latest frontend -- --template react`
-- [ ] Install: react-router-dom, axios, recharts, react-icons, tailwindcss
-- [ ] Setup Tailwind CSS (`tailwind.config.js`, `postcss.config.js`)
-- [ ] Buat struktur folder (`pages/`, `components/`, `contexts/`, `utils/`)
-- [ ] Implementasi `App.jsx` dengan routing dasar
-- [ ] Implementasi `LocaleContext.jsx` dengan i18n ID/EN
-- [ ] Buat halaman placeholder untuk Login, Dashboard, Benchmarking
+- [x] `npm create vite@latest frontend -- --template react`
+- [x] Install: react-router-dom, axios, recharts, react-icons, tailwindcss
+- [x] Setup Tailwind CSS (`tailwind.config.js`, `postcss.config.js`)
+- [x] Buat struktur folder (`pages/`, `components/`, `contexts/`, `utils/`)
+- [x] Implementasi `App.jsx` dengan routing dasar
+- [x] Implementasi `LocaleContext.jsx` dengan i18n ID/EN
+- [x] Buat halaman placeholder untuk Login, Dashboard, Benchmarking
 
 ## 👤 Annisa Ramadhani (DS) — Data Scraping
 
@@ -78,10 +78,10 @@
 |-------------|-----------------|--------|
 | Repo GitHub dengan struktur folder | Ferdian | ⬜ |
 | AWS RDS terhubung & schema jalan | Ferdian | ⬜ |
-| Dokumen kontrak API (disetujui tim) | Ahmad Ghilman | ⬜ |
-| Kerangka backend Express.js | Ahmad Ghilman | ⬜ |
+| Dokumen kontrak API (disetujui tim) | Ahmad Ghilman | ✅ |
+| Kerangka backend Express.js | Ahmad Ghilman | ✅ |
 | Mockup low-fi (3 halaman) | Panji | ⬜ |
-| Kerangka frontend React Vite | Panji | ⬜ |
+| Kerangka frontend React Vite | Panji | ✅ |
 | Data CSV ulasan mentah (3+ bisnis) | Annisa | ⬜ |
 | Dokumen pertanyaan bisnis + EDA awal | Yanaka | ⬜ |
 | Rencana model ABSA + format API | Sabilah | ⬜ |
