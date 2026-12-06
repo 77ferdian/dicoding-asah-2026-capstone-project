@@ -1,0 +1,86 @@
+{
+  "rasa": {
+    "data_variant": "unbalanced_tuned",
+    "text_variant": "drop_special",
+    "selection_basis": "TF-IDF + SVM deployed for all aspects: higher mean 10-fold CV macro-F1 (0.8619 vs 0.8579 for Logistic Regression)",
+    "default_model": "TF-IDF + SVM",
+    "models": {
+      "TF-IDF + SVM": {
+        "file": "rasa.joblib",
+        "kind": "sklearn",
+        "best_params": "{'linearsvc__C': 0.1}",
+        "cv_best_score": 0.8041,
+        "macro_f1": 0.8194,
+        "negative_precision": 0.7595,
+        "classes": [
+          "negative",
+          "not_mentioned",
+          "positive"
+        ]
+      }
+    }
+  },
+  "tempat": {
+    "data_variant": "unbalanced_tuned",
+    "text_variant": "drop_special",
+    "selection_basis": "TF-IDF + SVM deployed for all aspects: higher mean 10-fold CV macro-F1 (0.8619 vs 0.8579 for Logistic Regression)",
+    "default_model": "TF-IDF + SVM",
+    "models": {
+      "TF-IDF + SVM": {
+        "file": "tempat.joblib",
+        "kind": "sklearn",
+        "best_params": "{'linearsvc__C': 1.0}",
+        "cv_best_score": 0.8752,
+        "macro_f1": 0.8772,
+        "negative_precision": 0.8088,
+        "classes": [
+          "negative",
+          "not_mentioned",
+          "positive"
+        ]
+      }
+    }
+  },
+  "harga": {
+    "data_variant": "unbalanced_tuned",
+    "text_variant": "drop_special",
+    "selection_basis": "TF-IDF + SVM deployed for all aspects: higher mean 10-fold CV macro-F1 (0.8619 vs 0.8579 for Logistic Regression)",
+    "default_model": "TF-IDF + SVM",
+    "models": {
+      "TF-IDF + SVM": {
+        "file": "harga.joblib",
+        "kind": "sklearn",
+        "best_params": "{'linearsvc__C': 1.0}",
+        "cv_best_score": 0.8965,
+        "macro_f1": 0.8991,
+        "negative_precision": 0.8816,
+        "classes": [
+          "negative",
+          "not_mentioned",
+          "positive"
+        ]
+      }
+    }
+  },
+  "pelayanan": {
+    "data_variant": "unbalanced_tuned",
+    "text_variant": "drop_special",
+    "selection_basis": "TF-IDF + SVM deployed for all aspects: higher mean 10-fold CV macro-F1 (0.8619 vs 0.8579 for Logistic Regression)",
+    "default_model": "TF-IDF + SVM",
+    "models": {
+      "TF-IDF + SVM": {
+        "file": "pelayanan.joblib",
+        "kind": "sklearn",
+        "best_params": "{'linearsvc__C': 1.0}",
+        "cv_best_score": 0.8718,
+        "macro_f1": 0.8722,
+        "negative_precision": 0.7778,
+        "classes": [
+          "negative",
+          "not_mentioned",
+          "positive"
+        ]
+      }
+    }
+  }
+}
