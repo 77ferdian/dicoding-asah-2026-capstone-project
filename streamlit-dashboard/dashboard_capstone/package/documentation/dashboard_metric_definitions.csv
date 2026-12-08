@@ -1,0 +1,11 @@
+metric,definition,formula,denominator,interpretation
+Total Reviews,Jumlah seluruh ulasan pada filter atau kelompok yang dipilih.,COUNT(reviewId),Tidak berlaku,Menggambarkan volume ulasan yang tersedia dalam dataset.
+Reviews With Text,Jumlah ulasan yang memiliki teks.,COUNT(has_text = True),Total reviews,Menunjukkan jumlah ulasan yang dapat menyediakan informasi tekstual.
+Text Coverage,Persentase ulasan yang memiliki teks.,(Reviews With Text / Total Reviews) * 100,Total reviews pada bisnis dan filter yang dipilih,"Menunjukkan ketersediaan teks, bukan kualitas atau kepuasan pelanggan."
+Average Stars,Rata-rata rating bintang pada kelompok ulasan.,MEAN(stars),Ulasan dengan nilai stars valid,Statistik rating deskriptif. Tidak digunakan sebagai label sentimen.
+ABSA Reviews,Jumlah review Bakso Lintang yang masuk ke dataset analisis ABSA.,COUNT(has_absa = True),Total reviews Bakso Lintang,Hanya review yang dianalisis ABSA yang masuk ke perhitungan ini.
+Aspect Mention Rate,Persentase hasil ABSA yang menyatakan aspek disebutkan.,(Mentioned / (Mentioned + Not Mentioned)) * 100,Hasil ABSA dengan status mention yang valid pada aspek terkait,"Mengukur frekuensi pembahasan aspek, bukan tingkat kepuasan."
+Positive Sentiment Rate,Persentase sentimen positif dari hasil sentimen yang berhasil diklasifikasikan.,(Positive / (Positive + Negative)) * 100,Hasil pseudo-label positif dan negatif pada aspek terkait,"Tidak memasukkan hasil neutral, mixed, atau low confidence."
+Negative Sentiment Rate,Persentase sentimen negatif dari hasil sentimen yang berhasil diklasifikasikan.,(Negative / (Positive + Negative)) * 100,Hasil pseudo-label positif dan negatif pada aspek terkait,"Tidak memasukkan hasil neutral, mixed, atau low confidence."
+Unclassified Results,Jumlah hasil ABSA yang tidak memperoleh label positif atau negatif.,COUNT(sentiment IS NULL) pada hasil ABSA yang relevan,Hasil ABSA pada aspek terkait,Jangan dipaksakan menjadi positif atau negatif.
+Active Review Years,Jumlah tahun kalender yang memiliki ulasan tercatat.,COUNT(DISTINCT review_year),Tidak berlaku,Bukan ukuran usia bisnis atau tahun operasional.
