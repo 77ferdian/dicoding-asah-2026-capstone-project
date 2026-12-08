@@ -11,7 +11,7 @@ import { useInsight } from '../hooks/useInsight';
 
 const COOLDOWN_S = 10;
 
-export default function AiInsightPanel({ candidateId, selectedCandidate }) {
+export default function AiInsightPanel({ candidateId, radius = 1000 }) {
   const mutation = useInsight();
   const [insight, setInsight] = useState(null);
   const [cooldown, setCooldown] = useState(0);
@@ -34,15 +34,17 @@ export default function AiInsightPanel({ candidateId, selectedCandidate }) {
     if (!candidateId || cooldown > 0 || mutation.isPending) return;
     setErrorMsg('');
     try {
-      const result = await mutation.mutateAsync({ candidateId, payload: {} });
+      const result = await mutation.mutateAsync({ candidateId, payload: { radius } });
       setInsight(result);
       setCooldown(COOLDOWN_S);
     } catch (err) {
       const status = err?.response?.status;
       if (status === 429) {
-        setErrorMsg('⏳ Terlalu banyak permintaan. Coba lagi beberapa saat.');
+        setErrorMsg('Terlalu banyak permintaan. Coba lagi beberapa saat.');
+      } else if (status === 403) {
+        setErrorMsg('Anda tidak punya akses ke fitur ini.');
       } else {
-        setErrorMsg('Gagal menghasilkan rekomendasi. Coba lagi nanti.');
+        setErrorMsg('Gagal menghasilkan rekomendasi. Silakan coba lagi.');
       }
       setCooldown(COOLDOWN_S);
     }
@@ -139,6 +141,6 @@ export default function AiInsightPanel({ candidateId, selectedCandidate }) {
 }
 
 AiInsightPanel.propTypes = {
-  candidateId: PropTypes.number,
-  selectedCandidate: PropTypes.object,
+  candidateId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  radius: PropTypes.number,
 };

@@ -1,10 +1,11 @@
 /**
  * ExpansionMap.jsx
  * Peta interaktif menggunakan Google Maps (@react-google-maps/api).
- * Menampilkan: cabang utama, kompetitor (warna rating), kandidat, lingkaran radius.
+ * Menampilkan: cabang utama & cabang eksisting, kompetitor (warna rating), kandidat, lingkaran radius.
  * Mode klik peta → tambah kandidat sementara.
+ * Popup InfoWindow: nama, rating, jumlah ulasan, skor aspek singkat.
  */
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
   GoogleMap,
@@ -36,6 +37,7 @@ function createSvgPin(color) {
 
 const PIN_URLS = {
   main: createSvgPin('#f97316'),
+  branch: createSvgPin('#ea580c'),
   candidatePending: createSvgPin('#6366f1'),
   candidateSelected: createSvgPin('#7c3aed'),
   candidateDefault: createSvgPin('#94a3b8'),
@@ -49,6 +51,32 @@ function getCompetitorPin(rating) {
   if (rating >= 3.8) return PIN_URLS.competitorYellow;
   return PIN_URLS.competitorRed;
 }
+
+function AspectMiniList({ aspectScores }) {
+  if (!aspectScores) return null;
+  const entries = [
+    { key: 'rasa', label: 'Rasa' },
+    { key: 'harga', label: 'Harga' },
+    { key: 'pelayanan', label: 'Layanan' },
+    { key: 'tempat', label: 'Tempat' },
+  ];
+  return (
+    <div className="mt-1.5 pt-1.5 border-t border-slate-100 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] text-slate-600">
+      {entries.map((e) =>
+        aspectScores[e.key] != null ? (
+          <div key={e.key} className="flex justify-between gap-1">
+            <span>{e.label}:</span>
+            <strong className="text-slate-800">{aspectScores[e.key]}</strong>
+          </div>
+        ) : null
+      )}
+    </div>
+  );
+}
+
+AspectMiniList.propTypes = {
+  aspectScores: PropTypes.object,
+};
 
 export default function ExpansionMap({
   mapData,
@@ -65,10 +93,26 @@ export default function ExpansionMap({
   });
 
   const [activeInfo, setActiveInfo] = useState(null);
+  const mapRef = useRef(null);
 
   const main = mapData?.mainBusiness;
+  const branches = mapData?.existingBranches ?? [];
   const competitors = mapData?.competitors ?? [];
   const selectedCandidate = candidates?.find((c) => c.id === selectedCandidateId);
+
+  const onMapLoad = useCallback((map) => {
+    mapRef.current = map;
+  }, []);
+
+  // Pindahkan pusat peta ketika kandidat dipilih atau lokasi baru dipilih dari pencarian
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (pendingLatLng) {
+      mapRef.current.panTo({ lat: pendingLatLng.lat, lng: pendingLatLng.lng });
+    } else if (selectedCandidate) {
+      mapRef.current.panTo({ lat: selectedCandidate.lat, lng: selectedCandidate.lng });
+    }
+  }, [pendingLatLng, selectedCandidate]);
 
   const handleMapClick = useCallback(
     (e) => {
@@ -98,7 +142,7 @@ export default function ExpansionMap({
   }
 
   return (
-    <div className="relative h-full w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+    <div className="relative h-full w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm isolate">
       {addMode && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none">
           🗺️ Klik lokasi di peta untuk menambah kandidat
@@ -109,11 +153,14 @@ export default function ExpansionMap({
         mapContainerStyle={MAP_CONTAINER_STYLE}
         center={main ? { lat: main.lat, lng: main.lng } : DEFAULT_CENTER}
         zoom={14}
+        onLoad={onMapLoad}
         onClick={handleMapClick}
         options={{
           streetViewControl: false,
           mapTypeControl: false,
           fullscreenControl: true,
+          minZoom: 11,
+          maxZoom: 18,
           draggableCursor: addMode ? 'crosshair' : 'grab',
         }}
       >
@@ -125,6 +172,16 @@ export default function ExpansionMap({
             onClick={() => setActiveInfo({ type: 'main', data: main })}
           />
         )}
+
+        {/* Cabang Eksisting Lainnya */}
+        {branches.map((b) => (
+          <MarkerF
+            key={b.id}
+            position={{ lat: b.lat, lng: b.lng }}
+            icon={{ url: PIN_URLS.branch }}
+            onClick={() => setActiveInfo({ type: 'branch', data: b })}
+          />
+        ))}
 
         {/* Kompetitor */}
         {competitors.map((c) => (
@@ -177,27 +234,31 @@ export default function ExpansionMap({
           />
         )}
 
-        {/* InfoWindow */}
-        {activeInfo?.type === 'main' && (
+        {/* InfoWindow Cabang Utama / Eksisting */}
+        {(activeInfo?.type === 'main' || activeInfo?.type === 'branch') && (
           <InfoWindowF
             position={{ lat: activeInfo.data.lat, lng: activeInfo.data.lng }}
             onCloseClick={() => setActiveInfo(null)}
           >
-            <div className="text-xs">
+            <div className="text-xs min-w-[160px]">
               <strong className="text-orange-600">🍜 {activeInfo.data.name}</strong>
               <br />⭐ {activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan
               <br />
-              <span className="text-slate-500">Cabang Utama</span>
+              <span className="text-slate-500">
+                {activeInfo.type === 'main' ? 'Cabang Utama' : 'Cabang Eksisting'}
+              </span>
+              <AspectMiniList aspectScores={activeInfo.data.aspectScores} />
             </div>
           </InfoWindowF>
         )}
 
+        {/* InfoWindow Kompetitor */}
         {activeInfo?.type === 'competitor' && (
           <InfoWindowF
             position={{ lat: activeInfo.data.lat, lng: activeInfo.data.lng }}
             onCloseClick={() => setActiveInfo(null)}
           >
-            <div className="text-xs">
+            <div className="text-xs min-w-[170px]">
               <strong>{activeInfo.data.name}</strong>
               <br />⭐ {activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan
               <br />
@@ -220,10 +281,12 @@ export default function ExpansionMap({
                   ? '● Kompetitor Sedang'
                   : '● Kompetitor Lemah'}
               </span>
+              <AspectMiniList aspectScores={activeInfo.data.aspectScores} />
             </div>
           </InfoWindowF>
         )}
 
+        {/* InfoWindow Kandidat */}
         {activeInfo?.type === 'candidate' && (
           <InfoWindowF
             position={{ lat: activeInfo.data.lat, lng: activeInfo.data.lng }}
@@ -231,6 +294,10 @@ export default function ExpansionMap({
           >
             <div className="text-xs">
               <strong className="text-indigo-600">📍 {activeInfo.data.label}</strong>
+              <br />
+              <span className="text-[10px] text-slate-400">
+                {activeInfo.data.lat.toFixed(4)}, {activeInfo.data.lng.toFixed(4)}
+              </span>
               <br />
               <button
                 type="button"
@@ -269,7 +336,7 @@ export default function ExpansionMap({
 ExpansionMap.propTypes = {
   mapData: PropTypes.object,
   candidates: PropTypes.array,
-  selectedCandidateId: PropTypes.number,
+  selectedCandidateId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   radius: PropTypes.number.isRequired,
   addMode: PropTypes.bool.isRequired,
   pendingLatLng: PropTypes.shape({ lat: PropTypes.number, lng: PropTypes.number }),
