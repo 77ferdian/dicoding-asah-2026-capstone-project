@@ -80,6 +80,16 @@ function ProtectedRoute({ children }) {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/dashboard/expansion"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <ExpansionPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />

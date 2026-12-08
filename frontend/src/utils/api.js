@@ -40,10 +40,11 @@ api.interceptors.response.use(
           return api.request(error.config);
         }
       } catch (refreshErr) {
-        clearTokens();
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+        // lanjut clear tokens & redirect
+      }
+      clearTokens();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login?expired=1';
       }
     }
     return Promise.reject(error);

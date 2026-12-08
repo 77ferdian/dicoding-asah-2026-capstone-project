@@ -92,7 +92,7 @@ export default function CandidateList({
 
 CandidateList.propTypes = {
   candidates: PropTypes.array,
-  selectedId: PropTypes.number,
+  selectedId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   compareIds: PropTypes.array.isRequired,
   onSelect: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,

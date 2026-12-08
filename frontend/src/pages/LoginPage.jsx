@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiLock, FiUser, FiArrowRight, FiInfo } from 'react-icons/fi';
 import { useLocale } from '../contexts/LocaleContext';
 import { apiClient } from '../utils/api';
@@ -8,11 +8,16 @@ import { isAuthenticated } from '../utils/auth';
 export default function LoginPage() {
   const { t } = useLocale();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [username, setUsername] = useState('owner_lintang');
   const [password, setPassword] = useState('secret_password123');
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState(() =>
+    searchParams.get('expired') === '1'
+      ? 'Sesi Anda telah berakhir. Silakan masuk kembali.'
+      : ''
+  );
 
   useEffect(() => {
     if (isAuthenticated()) {
