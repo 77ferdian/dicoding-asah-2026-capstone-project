@@ -7,17 +7,45 @@ import json
 
 from generative.insight import compute_statistics, generate_insight
 from generative.llm import LLMClient
-from generative.prompts import IN_ANALISIS_KOMPETITOR, IN_MINTA_SARAN_BISNIS, IN_TANYA_SENTIMEN
+from generative.prompts import (
+    IN_ANALISIS_KOMPETITOR,
+    IN_MINTA_SARAN_BISNIS,
+    IN_TANYA_SENTIMEN,
+)
 
 
 def _reviews():
     return [
-        {"business_name": "Lintang Bakso", "sentiment": "positive", "rating": 5,
-         "rasa": "positive", "harga": "negative", "pelayanan": None, "tempat": None, "review": "enak tapi mahal"},
-        {"business_name": "Lintang Bakso", "sentiment": "negative", "rating": 2,
-         "rasa": None, "harga": None, "pelayanan": "negative", "tempat": None, "review": "pelayanan lama"},
-        {"business_name": "Bakso Mas Roy", "sentiment": "positive", "rating": 5,
-         "rasa": "positive", "harga": "positive", "pelayanan": "positive", "tempat": None, "review": "enak murah ramah"},
+        {
+            "business_name": "Lintang Bakso",
+            "sentiment": "positive",
+            "rating": 5,
+            "rasa": "positive",
+            "harga": "negative",
+            "pelayanan": None,
+            "tempat": None,
+            "review": "enak tapi mahal",
+        },
+        {
+            "business_name": "Lintang Bakso",
+            "sentiment": "negative",
+            "rating": 2,
+            "rasa": None,
+            "harga": None,
+            "pelayanan": "negative",
+            "tempat": None,
+            "review": "pelayanan lama",
+        },
+        {
+            "business_name": "Bakso Mas Roy",
+            "sentiment": "positive",
+            "rating": 5,
+            "rasa": "positive",
+            "harga": "positive",
+            "pelayanan": "positive",
+            "tempat": None,
+            "review": "enak murah ramah",
+        },
     ]
 
 
@@ -47,10 +75,12 @@ def test_generate_insight_memanggil_llm_dengan_prompt_dan_mengembalikan_struktur
 
     def transport(req):
         dilihat["prompt"] = req.prompt
-        return json.dumps({
-            "executiveSummary": "Rasa Lintang Bakso kuat; harga dikeluhkan.",
-            "actionableRecommendations": ["Review harga.", "Pertahankan rasa."],
-        })
+        return json.dumps(
+            {
+                "executiveSummary": "Rasa Lintang Bakso kuat; harga dikeluhkan.",
+                "actionableRecommendations": ["Review harga.", "Pertahankan rasa."],
+            }
+        )
 
     client = LLMClient(api_key="k", transport=transport)
     result = generate_insight(
@@ -74,13 +104,17 @@ def test_generate_insight_saran_bisnis_dan_kompetitor_intent():
 
     client = LLMClient(api_key="k", transport=transport)
     for intent in (IN_MINTA_SARAN_BISNIS, IN_ANALISIS_KOMPETITOR):
-        result = generate_insight(intent=intent, question="?", reviews=_reviews(), llm_client=client)
+        result = generate_insight(
+            intent=intent, question="?", reviews=_reviews(), llm_client=client
+        )
         assert result["executiveSummary"] == "ok"
         assert isinstance(result["actionableRecommendations"], list)
 
 
 def test_generate_insight_non_json_fallback():
     client = LLMClient(api_key="k", transport=lambda req: "Ringkasan bebas tanpa JSON.")
-    result = generate_insight(intent=IN_TANYA_SENTIMEN, question="?", reviews=_reviews(), llm_client=client)
+    result = generate_insight(
+        intent=IN_TANYA_SENTIMEN, question="?", reviews=_reviews(), llm_client=client
+    )
     assert result["executiveSummary"] == "Ringkasan bebas tanpa JSON."
     assert result["actionableRecommendations"] == []

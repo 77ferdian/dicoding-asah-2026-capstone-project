@@ -1,11 +1,17 @@
 import pytest
+
 from src.preprocess import TextPreprocessor
 
 CONFIG = {
-    "phrase_dict": {}, "slang_dict": {"bgt": "banget", "abal": "palsu"},
-    "stem_dict": {"makanannya": "makan"}, "stopwords": ["yang", "dan", "nya"],
-    "negation_words": ["tidak", "kurang"], "protected_words": ["banget", "tapi"],
-    "valid_aspects": ["rasa", "harga"], "min_word_len": 4, "use_sastrawi": False,
+    "phrase_dict": {},
+    "slang_dict": {"bgt": "banget", "abal": "palsu"},
+    "stem_dict": {"makanannya": "makan"},
+    "stopwords": ["yang", "dan", "nya"],
+    "negation_words": ["tidak", "kurang"],
+    "protected_words": ["banget", "tapi"],
+    "valid_aspects": ["rasa", "harga"],
+    "min_word_len": 4,
+    "use_sastrawi": False,
 }
 
 

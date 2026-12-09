@@ -5,11 +5,12 @@ dari CSV hasil scraping. Format kolom: `reviewId,place_name,date,rating,review,
 rasa,tempat,harga,pelayanan`. Label aspek `positif`/`negatif` dinormalisasi oleh
 `generative.insight`.
 """
+
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATASETS_DIR = BASE_DIR / "datasets"
@@ -42,7 +43,9 @@ def _normalize_row(row: dict) -> dict:
     }
 
 
-def load_dummy_reviews(source: str = "lintang", datasets_dir: Optional[Path] = None) -> list[dict]:
+def load_dummy_reviews(
+    source: str = "lintang", datasets_dir: Path | None = None
+) -> list[dict]:
     """Muat ulasan dummy dari CSV.
 
     source: `lintang` (hanya Lintang Bakso), `kompetitor`, atau `all`.
@@ -65,14 +68,18 @@ def load_dummy_reviews(source: str = "lintang", datasets_dir: Optional[Path] = N
 def filter_lintang(reviews: Iterable[dict]) -> list[dict]:
     """Filter ulasan untuk Lintang Bakso saja (isolasi bisnis)."""
     return [
-        r for r in reviews
-        if str(r.get("business_name") or r.get("place_name") or "").strip().lower() in MAIN_BUSINESS_NAMES
+        r
+        for r in reviews
+        if str(r.get("business_name") or r.get("place_name") or "").strip().lower()
+        in MAIN_BUSINESS_NAMES
     ]
 
 
 def filter_kompetitor(reviews: Iterable[dict]) -> list[dict]:
     """Filter ulasan kompetitor (bukan Lintang Bakso)."""
     return [
-        r for r in reviews
-        if str(r.get("business_name") or r.get("place_name") or "").strip().lower() not in MAIN_BUSINESS_NAMES
+        r
+        for r in reviews
+        if str(r.get("business_name") or r.get("place_name") or "").strip().lower()
+        not in MAIN_BUSINESS_NAMES
     ]

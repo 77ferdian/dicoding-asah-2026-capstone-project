@@ -2,20 +2,21 @@
 
 Klien diuji dengan `transport` tiruan supaya tidak butuh API key asli/ jaringan.
 """
+
 import time
 
 import pytest
 
-from generative.llm import LLMClient
 from generative.errors import (
     LLMError,
     LLMInvalidInputError,
     LLMQuotaExceededError,
     LLMTimeoutError,
 )
-
+from generative.llm import LLMClient
 
 # ---------- konfigurasi provider dari environment ----------
+
 
 def test_provider_gemini_dipilih_jika_gemini_api_key_ada(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "kunci-gemini")
@@ -56,6 +57,7 @@ def test_timeout_dari_env_llm_timeout(monkeypatch):
 
 # ---------- validasi input ----------
 
+
 def test_input_kosong_ditolak():
     client = LLMClient(api_key="x", transport=lambda req: "ok")
     with pytest.raises(LLMInvalidInputError):
@@ -89,6 +91,7 @@ def test_prompt_valid_dikembalikan_oleh_transport():
 
 
 # ---------- penanganan error ----------
+
 
 def test_timeout_transport_dibungkus_llm_timeout_error():
     def transport(req):
@@ -136,7 +139,11 @@ def test_error_transport_generik_dibungkus_llm_error():
         client.generate("halo")
 
 
-def test_generate_tanpa_api_key_dan_tanpa_transport_gagal_jelas():
-    client = LLMClient(api_key=None, transport=None)
+def test_generate_tanpa_api_key_dan_tanpa_transport_gagal_jelas(monkeypatch):
+    # isolasi env supaya `.env` (kunci asli) tidak ikut terbaca
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr("generative.llm._load_dotenv_done", True)
+    client = LLMClient(api_key=None, transport=None, load_env=False)
     with pytest.raises(LLMError, match="API key"):
         client.generate("halo")

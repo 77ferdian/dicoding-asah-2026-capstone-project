@@ -65,6 +65,58 @@ Menggunakan data penuh dengan `class_weight="balanced"` mengungguli *undersampli
   * Ekspor model SVM terbaik ke `models/*.joblib`, metadata ke `models/model_meta.json`, dan konfigurasi kamus ke `models/preprocess_config.json`.
 * **Konsistensi Preprocessing:** `src/preprocess.py` (`TextPreprocessor`) membaca `models/preprocess_config.json` (berisi `slang_dict`, `stem_dict`, `stopwords`, `negation_words`, `protected_words`, `valid_aspects`, serta Sastrawi stemmer) sehingga preprocessing di API identik dengan saat training.
 
+## 🔎 RAG Vector Store (Task 6)
+
+`generative/vector_store.py` menyediakan **ChromaDB persistent** untuk dua koleksi:
+
+- `reviews`: dokumen `clean_text`/ulasan bersih, metadata `business_id`, `business_name`, `is_main`, `stars`, `review_date`, `aspek_sentimen`, `external_review_id`, serta `place_id`/`address`.
+- `business_profiles`: profil bisnis + kompetitor + ringkasan (`pros`, `cons`, `dominant_keywords`, `summary_text`, `summary`), metadata `business_id`, `name`, `is_main`, `place_id`, `address`, `rating`.
+
+Embedding model:
+
+```text
+sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+```
+
+Konfigurasi:
+
+```bash
+CHROMA_PATH=./chroma_db
+```
+
+Ingest awal (fallback CSV `datasets/`; bentuk input kompatibel Medallion `silver.reviews_cleaned`, `silver.businesses`, `gold.competitor_ai_summaries`):
+
+```bash
+python - <<'PY'
+from generative.vector_store import ingest_reviews, ingest_business_profiles
+
+ingest_reviews(limit=None)
+ingest_business_profiles()
+PY
+```
+
+Contoh pencarian terisolasi per bisnis:
+
+```python
+from generative.vector_store import search_reviews, search_business_profiles
+
+search_reviews(
+    query="Bagaimana sentimen rasa?",
+    k=4,
+    filter_usaha="Bakso Lintang",  # juga cocok alias Lintang Bakso
+)
+
+search_reviews(
+    query="Apa kelebihan Bakso Pak Djo?",
+    k=3,
+    filter_usaha="Bakso Pak Djo",  # hanya ulasan Pak Djo
+)
+
+search_business_profiles(query="kelebihan kompetitor", k=3, filter_usaha="Mas Roy")
+```
+
+Catatan skema DB final adalah `backend/database/MEDALLION_SCHEMA.md`; tabel relevan: `silver.reviews_cleaned`, `silver.businesses`, `gold.review_aspect_sentiments`, `gold.competitor_ai_summaries`. Sinkronisasi incremental masuk Task 7.
+
 ## 🚀 Cara Menjalankan API
 
 1. **Siapkan environment & install dependensi** (disarankan Python 3.12):
