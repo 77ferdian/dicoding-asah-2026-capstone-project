@@ -1,0 +1,166 @@
+{
+    "project_id": "A26-CS065",
+    "project_title": "Pemetaan Kepuasan Pelanggan dan Daya Saing Bisnis Bakso Lintang Berdasarkan Ulasan Digital",
+    "package_name": "dashboard_final_package",
+    "package_version": "1.0",
+    "generated_at_utc": "2026-12-06T22:49:26.123399+00:00",
+    "package_scope": {
+        "businesses": 6,
+        "main_business": "Bakso Lintang",
+        "competitor_businesses": 5,
+        "historical_reviews": 13973,
+        "absa_reviews": 1289,
+        "absa_aspects": [
+            "rasa",
+            "harga",
+            "pelayanan",
+            "tempat"
+        ],
+        "competitor_absa_applied": false,
+        "simulation_data_included_as_production": false
+    },
+    "documentation_summary": {
+        "datasets_documented": 11,
+        "columns_documented": 104,
+        "metric_definitions": 10,
+        "columns_needing_review": 0
+    },
+    "artifact_count_excluding_manifest": 20,
+    "artifacts": [
+        {
+            "file": "audit/dashboard_quality_audit.csv",
+            "size_bytes": 622,
+            "sha256": "f431179d1d46a00d66f6d8b6d4c5420578e907eed935668e04a1e930d9c9bb44",
+            "rows": 19,
+            "columns": 2
+        },
+        {
+            "file": "audit/dashboard_quality_summary.json",
+            "size_bytes": 528,
+            "sha256": "9bce34893ea8ae43a349d1eeeaedf510617b2998bbf3764a4bffe4b393af26ee"
+        },
+        {
+            "file": "data/aspect_summary.csv",
+            "size_bytes": 293,
+            "sha256": "d03749b158a5fc0dff26f6d4f4092a4a100fcaab5a2d0e4274fd154df13f676e",
+            "rows": 4,
+            "columns": 8
+        },
+        {
+            "file": "data/business_comparison.csv",
+            "size_bytes": 951,
+            "sha256": "6fa4f15faa590e04fb95bd9a7d516aa5ee7420816c2139b70f28b044fee8c8b2",
+            "rows": 6,
+            "columns": 10
+        },
+        {
+            "file": "data/business_summary.csv",
+            "size_bytes": 887,
+            "sha256": "8e6578a2fed711364126e3075be01bcf0f70a7275ff31b57e8a7890ffeaeb0d6",
+            "rows": 6,
+            "columns": 8
+        },
+        {
+            "file": "data/classification_status.csv",
+            "size_bytes": 727,
+            "sha256": "5e17419b6bca61a66bf5c9754e5ed2fd4f4601a3c6af980c9ca8e0d17b3eca6f",
+            "rows": 20,
+            "columns": 3
+        },
+        {
+            "file": "data/daily_aggregation.csv",
+            "size_bytes": 469944,
+            "sha256": "9b8fd8788b290ef3a45cdae078599ac7562c17ac0b6f4dff48ec89ad3549ebca",
+            "rows": 7034,
+            "columns": 11
+        },
+        {
+            "file": "data/daily_sentiment.csv",
+            "size_bytes": 97738,
+            "sha256": "39e9bad7713bf8f4f599e7586e1a2b83417303895fa85536beb4af27b2e0aeab",
+            "rows": 2276,
+            "columns": 10
+        },
+        {
+            "file": "data/historical_reviews.csv",
+            "size_bytes": 3713374,
+            "sha256": "32c6644b9bad0fb0efe3fef301a612f927f8c98b46cb29a7aaf1ef379d3828b7",
+            "rows": 13973,
+            "columns": 30
+        },
+        {
+            "file": "data/monthly_aggregation.csv",
+            "size_bytes": 27501,
+            "sha256": "d002301ebec898741ffc59b6a1f8d7066784e74ad00dd705605d2d5450d87d24",
+            "rows": 490,
+            "columns": 9
+        },
+        {
+            "file": "data/monthly_sentiment.csv",
+            "size_bytes": 6158,
+            "sha256": "1cc99f1d90372926ed1e8ace7aa95be978556be9fa19b94887575a7564b6b7e6",
+            "rows": 266,
+            "columns": 6
+        },
+        {
+            "file": "data/yearly_aggregation.csv",
+            "size_bytes": 2276,
+            "sha256": "8dab7fec7dbee79baf616dae9894861103599dd7e38b4af9afa95c31f2a71519",
+            "rows": 44,
+            "columns": 7
+        },
+        {
+            "file": "data/yearly_comparison.csv",
+            "size_bytes": 2508,
+            "sha256": "75c1e5efe53faa032a49f00ffb5685680fe9d546ca4529af462659c7d6450df9",
+            "rows": 44,
+            "columns": 6
+        },
+        {
+            "file": "data/yearly_sentiment.csv",
+            "size_bytes": 845,
+            "sha256": "814f07ca79891057e63709314fd9cac0e69d45e1dbb0b0595f10344d4ee68ab4",
+            "rows": 35,
+            "columns": 6
+        },
+        {
+            "file": "documentation/columns_needing_review.csv",
+            "size_bytes": 20,
+            "sha256": "60ad2d631ab7180730d61cd1e199cbf1b9d96578f4f76e62a21685bcedb77f14",
+            "rows": 0,
+            "columns": 2
+        },
+        {
+            "file": "documentation/dashboard_documentation.md",
+            "size_bytes": 9739,
+            "sha256": "5a8714595d968361f7a25d3fd6adc4568ad5ac4996a56131adae41fbc011d380"
+        },
+        {
+            "file": "documentation/dashboard_metric_definitions.csv",
+            "size_bytes": 2124,
+            "sha256": "55d862ca1b933b84db898d57e31c5fe18f703082408ba2735948261ae745db96",
+            "rows": 10,
+            "columns": 5
+        },
+        {
+            "file": "documentation/data_dictionary.csv",
+            "size_bytes": 15940,
+            "sha256": "79087e0af2931802746074a993a0debbbbe17a8ea46653847ca5fc86bebabf33",
+            "rows": 114,
+            "columns": 7
+        },
+        {
+            "file": "documentation/dataset_inventory.csv",
+            "size_bytes": 1325,
+            "sha256": "19282bf57743f56f211fbf2d5a17de45097bda73f653c7293c3e620c05e88a49",
+            "rows": 12,
+            "columns": 4
+        },
+        {
+            "file": "documentation/stage_12_9_validation.json",
+            "size_bytes": 1144,
+            "sha256": "ee62d2bd914b0e16f654328244aa3226e021d26a83360fcbaaa98ddd4c8f1224"
+        }
+    ],
+    "manifest_checksum_note": "Manifest is excluded from its own artifact checksum list."
+}

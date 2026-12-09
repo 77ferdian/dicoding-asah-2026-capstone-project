@@ -11,20 +11,18 @@ import { useInsight } from '../hooks/useInsight';
 
 const COOLDOWN_S = 10;
 
-export default function AiInsightPanel({ candidateId, selectedCandidate }) {
+export default function AiInsightPanel({ candidateId, radius = 1000 }) {
   const mutation = useInsight();
   const [insight, setInsight] = useState(null);
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Cooldown timer
   useEffect(() => {
     if (cooldown <= 0) return;
     const id = setTimeout(() => setCooldown((p) => p - 1), 1000);
     return () => clearTimeout(id);
   }, [cooldown]);
 
-  // Reset saat kandidat berganti
   useEffect(() => {
     setInsight(null);
     setErrorMsg('');
@@ -34,15 +32,17 @@ export default function AiInsightPanel({ candidateId, selectedCandidate }) {
     if (!candidateId || cooldown > 0 || mutation.isPending) return;
     setErrorMsg('');
     try {
-      const result = await mutation.mutateAsync({ candidateId, payload: {} });
+      const result = await mutation.mutateAsync({ candidateId, payload: { radius } });
       setInsight(result);
       setCooldown(COOLDOWN_S);
     } catch (err) {
       const status = err?.response?.status;
       if (status === 429) {
-        setErrorMsg('⏳ Terlalu banyak permintaan. Coba lagi beberapa saat.');
+        setErrorMsg('Terlalu banyak permintaan. Coba lagi beberapa saat.');
+      } else if (status === 403) {
+        setErrorMsg('Anda tidak punya akses ke fitur ini.');
       } else {
-        setErrorMsg('Gagal menghasilkan rekomendasi. Coba lagi nanti.');
+        setErrorMsg('Gagal menghasilkan rekomendasi. Silakan coba lagi.');
       }
       setCooldown(COOLDOWN_S);
     }
@@ -50,95 +50,91 @@ export default function AiInsightPanel({ candidateId, selectedCandidate }) {
 
   if (!candidateId) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-400">
-        Pilih kandidat untuk mendapatkan rekomendasi AI.
-      </div>
-    );
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5 text-center text-xs text-slate-400 dark:text-slate-500">
+          Pilih kandidat untuk mendapatkan rekomendasi AI.
+        </div>
+        );
   }
 
-  return (
-    <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-purple-50 p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-indigo-800 flex items-center gap-1.5">
-          <FiZap className="text-indigo-500" />
-          Rekomendasi AI
-        </h3>
-        <button
-          onClick={handleGenerate}
-          disabled={mutation.isPending || cooldown > 0}
-          aria-label="Buat rekomendasi AI"
-          className="flex items-center gap-1.5 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-all"
-        >
-          {mutation.isPending ? (
-            <>
-              <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              Memproses…
-            </>
-          ) : cooldown > 0 ? (
-            <>
-              <FiRefreshCw className="text-sm" />
-              Tunggu {cooldown}s
-            </>
-          ) : insight ? (
-            <>
-              <FiRefreshCw className="text-sm" />
-              Buat Ulang
-            </>
-          ) : (
-            <>
-              <FiZap className="text-sm" />
-              Buat Rekomendasi
-            </>
-          )}
-        </button>
-      </div>
+        return (
+          <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-slate-900 dark:to-indigo-950/60 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                  <FiZap className="text-indigo-500" />
+                  Rekomendasi AI
+                </h3>
+                <button
+                  onClick={handleGenerate}
+                  disabled={mutation.isPending || cooldown > 0}
+                  aria-label="Buat rekomendasi AI"
+                  className="flex items-center gap-1.5 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-all"
+                >
+                  {mutation.isPending ? (
+                    <>
+                      <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Memproses…
+                    </>
+                  ) : cooldown > 0 ? (
+                    <>
+                      <FiRefreshCw className="text-sm" />
+                      Tunggu {cooldown}s
+                    </>
+                  ) : insight ? (
+                    <>
+                      <FiRefreshCw className="text-sm" />
+                      Buat Ulang
+                    </>
+                  ) : (
+                    <>
+                      <FiZap className="text-sm" />
+                      Buat Rekomendasi
+                    </>
+                  )}
+                </button>
+            </div>
 
-      {/* Loading skeleton */}
-      {mutation.isPending && (
-        <div className="space-y-3 animate-pulse">
-          {[80, 60, 70, 50].map((w, i) => (
-            <div key={i} className="h-3 bg-indigo-200 rounded" style={{ width: `${w}%` }} />
-          ))}
-        </div>
-      )}
-
-      {/* Error */}
-      {errorMsg && !mutation.isPending && (
-        <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700">
-          <FiAlertCircle className="shrink-0 mt-0.5" />
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Hasil rekomendasi */}
-      {insight && !mutation.isPending && (
-        <div className="space-y-3">
-          {insight.fallback && (
-            <span className="text-[10px] bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-semibold">
-              ⚡ Ringkasan otomatis (tanpa AI — kuota LLM penuh)
-            </span>
-          )}
-          {[
-            { key: 'summary', icon: '📊', title: 'Ringkasan' },
-            { key: 'opportunities', icon: '🌟', title: 'Peluang' },
-            { key: 'risks', icon: '⚠️', title: 'Risiko' },
-            { key: 'fieldVerification', icon: '🔍', title: 'Verifikasi Lapangan' },
-          ].map(({ key, icon, title }) =>
-            insight[key] ? (
-              <div key={key} className="bg-white rounded-xl p-3 shadow-sm">
-                <p className="text-xs font-bold text-slate-700 mb-1">{icon} {title}</p>
-                {/* Render sebagai teks biasa untuk mencegah XSS */}
-                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">{insight[key]}</p>
+            {mutation.isPending && (
+              <div className="space-y-3 animate-pulse">
+                {[80, 60, 70, 50].map((w, i) => (
+            <div key={i} className="h-3 bg-indigo-200 dark:bg-indigo-900 rounded" style={{ width: `${w}%` }} />
+                ))}
               </div>
-            ) : null
-          )}
-        </div>
+            )}
+
+            {errorMsg && !mutation.isPending && (
+                <div className="flex items-start gap-2 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl p-3 text-xs text-red-700 dark:text-red-300">
+                  <FiAlertCircle className="shrink-0 mt-0.5" />
+                  {errorMsg}
+                </div>
       )}
-    </div>
-  );
+
+                {insight && !mutation.isPending && (
+                  <div className="space-y-3">
+                    {insight.fallback && (
+                        <span className="text-[10px] bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-semibold">
+                          ⚡ Ringkasan otomatis (tanpa AI — kuota LLM penuh)
+                        </span>
+          )}
+                        {[
+                          { key: 'summary', icon: '📊', title: 'Ringkasan' },
+                          { key: 'opportunities', icon: '🌟', title: 'Peluang' },
+                          { key: 'risks', icon: '⚠️', title: 'Risiko' },
+                          { key: 'fieldVerification', icon: '🔍', title: 'Verifikasi Lapangan' },
+                        ].map(({ key, icon, title }) =>
+                          insight[key] ? (
+                              <div key={key} className="bg-white dark:bg-slate-800/80 rounded-xl p-3 shadow-sm border border-transparent dark:border-slate-700">
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">{icon} {title}</p>
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{insight[key]}</p>
+                              </div>
+                              ) : null
+          )}
+                            </div>
+                          )}
+                      </div>
+                    );
 }
 
-AiInsightPanel.propTypes = {
-  candidateId: PropTypes.number,
-  selectedCandidate: PropTypes.object,
+                    AiInsightPanel.propTypes = {
+                      candidateId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+                    radius: PropTypes.number,
 };

@@ -1,0 +1,25 @@
+{
+    "project_id": "A26-CS065",
+    "stage": "12.7",
+    "historical_reviews": 13973,
+    "businesses": 6,
+    "main_business": "Bakso Lintang",
+    "competitors": 5,
+    "absa_reviews": 1289,
+    "aspects": [
+        "rasa",
+        "harga",
+        "pelayanan",
+        "tempat"
+    ],
+    "temporal_aggregations": {
+        "yearly": 44,
+        "monthly": 490,
+        "daily": 7034
+    },
+    "audit_checks": 19,
+    "passed": 19,
+    "failed": 0,
+    "source_data_modified": false,
+    "simulation_data_included": false
+}

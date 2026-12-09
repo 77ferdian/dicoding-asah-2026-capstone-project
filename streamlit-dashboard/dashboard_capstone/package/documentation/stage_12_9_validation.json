@@ -1,0 +1,34 @@
+{
+    "stage": "12.9.4",
+    "stage_name": "Documentation Consolidation and Validation",
+    "generated_at_utc": "2026-12-06T22:28:01.610968+00:00",
+    "statistics": {
+        "dataset_count": 11,
+        "unique_dataset_count": 11,
+        "documented_column_count": 104,
+        "metric_definition_count": 10,
+        "needs_review_count": 0,
+        "missing_description_count": 0
+    },
+    "definition_status_counts": {
+        "DEFINED": 75,
+        "SEMANTICALLY_REVIEWED": 29
+    },
+    "checks": {
+        "dataset_inventory_exists": true,
+        "data_dictionary_exists": true,
+        "metric_definitions_exists": true,
+        "documentation_markdown_exists": true,
+        "dataset_inventory_not_empty": true,
+        "dictionary_has_104_columns": true,
+        "dictionary_dataset_count_consistent": true,
+        "metric_definitions_count_10": true,
+        "no_needs_review_status": true,
+        "no_missing_descriptions": true,
+        "all_dictionary_rows_have_dataset_and_column": true,
+        "markdown_contains_interpretation_notes": true
+    },
+    "passed_checks": 12,
+    "failed_checks": 0,
+    "status": "PASSED"
+}

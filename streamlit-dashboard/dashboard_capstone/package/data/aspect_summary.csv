@@ -1,0 +1,5 @@
+aspect,total_reviews,mentioned_reviews,not_mentioned_reviews,positive_reviews,negative_reviews,unclassified_reviews,average_teacher_confidence
+rasa,1800,884,405,768,13,103,0.9169
+harga,1800,279,1010,191,24,64,0.9098
+pelayanan,1800,288,1001,247,16,25,0.9764
+tempat,1800,403,886,341,3,59,0.9566

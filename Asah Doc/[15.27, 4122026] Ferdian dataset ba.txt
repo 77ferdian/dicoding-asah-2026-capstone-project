@@ -1,0 +1,13 @@
+[15.27, 4/12/2026] Ferdian: dataset batch dari API ke tabel khusus di database > cleaning > disimpan lagi di database > proses ml > disimpan database lagi > sentimen dan aspek.
+[15.39, 4/12/2026] Ferdian: kompetitor
+- bantu batching 100 reveiw per kompetitor < oleh API Apify disimpan di tabel berbeda bakso lintang dengan bakso kompetitor
+- review cleaning dan simpan database review kompe
+- ai generative hasil 100 review tentang ulasan kelebihan dan kekurangan
+[15.54, 4/12/2026] Ferdian: cabang
+- kompetitor terkuat dihitung berdasarkan review x bintang 
+- faktor pendukung seperti sekolah, univ dll menambah nilai 1
+chatbot
+- summary hasil/dashboard di bilah kanan seperti ai di IDE
+dark mode
+
+catatan diskusi WA

@@ -14,7 +14,9 @@ const OPTIONS = [
 export default function RadiusSelector({ radius, onChange }) {
   return (
     <div>
-      <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Radius Analisis</p>
+      <p className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">
+        Radius Analisis
+      </p>
       <div className="flex gap-2" role="group" aria-label="Pilih radius analisis">
         {OPTIONS.map((o) => (
           <button
@@ -24,7 +26,7 @@ export default function RadiusSelector({ radius, onChange }) {
             className={`flex-1 py-2 rounded-xl text-xs font-semibold border transition-all ${
               radius === o.value
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/30'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
             }`}
           >
             {o.label}

@@ -1,0 +1,166 @@
+{
+    "project": "A26-CS065",
+    "stage": "11.1",
+    "stage_name": "Existing Database Schema Audit & Integration Design",
+    "generated_at_utc": "2026-12-06T21:33:56.923538+00:00",
+    "schema_source": {
+        "source": "FS migration 001_init_schema.sql supplied by user in conversation",
+        "source_mode": "USER_PROVIDED_SQL_DEFINITION",
+        "direct_database_inspection": false,
+        "local_migration_file_required": false
+    },
+    "integration_strategy": "OPTION_A",
+    "database_policy": {
+        "database_owner": "Full-Stack Team",
+        "data_science_role": "Prepare data exports, integration contract, and compatibility validation",
+        "database_modification_allowed": false,
+        "migration_execution_allowed": false,
+        "database_connection_performed": false
+    },
+    "existing_tables": {
+        "users": {
+            "primary_key": "id",
+            "columns": [
+                "id",
+                "username",
+                "password",
+                "fullname",
+                "created_at"
+            ]
+        },
+        "authentications": {
+            "primary_key": "token",
+            "columns": [
+                "token"
+            ]
+        },
+        "businesses": {
+            "primary_key": "id",
+            "columns": [
+                "id",
+                "name",
+                "is_main",
+                "rating",
+                "lat",
+                "lng",
+                "address",
+                "created_at"
+            ]
+        },
+        "reviews": {
+            "primary_key": "id",
+            "columns": [
+                "id",
+                "business_id",
+                "review_text",
+                "reviewer",
+                "review_date",
+                "sentiment",
+                "aspect_rasa",
+                "aspect_harga",
+                "aspect_pelayanan",
+                "aspect_tempat",
+                "created_at"
+            ]
+        },
+        "ai_cache": {
+            "primary_key": "id",
+            "columns": [
+                "id",
+                "cache_key",
+                "response",
+                "created_at",
+                "expires_at"
+            ]
+        }
+    },
+    "table_strategy": {
+        "businesses": {
+            "action": "REUSE",
+            "description": "Reuse existing FS business master table."
+        },
+        "reviews": {
+            "action": "PRESERVE_AND_EXTEND",
+            "description": "Keep existing reviews table as the primary application review table.",
+            "proposed_columns": {
+                "external_review_id": "VARCHAR",
+                "place_id": "VARCHAR",
+                "scraped_at": "TIMESTAMP"
+            },
+            "proposed_unique_identity": [
+                "place_id",
+                "external_review_id"
+            ],
+            "existing_columns_preserved": [
+                "sentiment",
+                "aspect_rasa",
+                "aspect_harga",
+                "aspect_pelayanan",
+                "aspect_tempat"
+            ]
+        },
+        "review_aspects": {
+            "action": "CREATE_NEW_TABLE",
+            "description": "Store normalized ABSA results, one record per review and aspect.",
+            "proposed_columns": {
+                "id": "BIGSERIAL PRIMARY KEY",
+                "review_id": "INTEGER REFERENCES reviews(id)",
+                "aspect": "VARCHAR(30)",
+                "mentioned": "BOOLEAN",
+                "sentiment": "VARCHAR(20) NULL",
+                "inference_status": "VARCHAR(50)",
+                "confidence": "NUMERIC",
+                "margin": "NUMERIC",
+                "probability_positive": "NUMERIC",
+                "probability_negative": "NUMERIC",
+                "model_name": "VARCHAR(255)",
+                "model_version": "VARCHAR(100)",
+                "batch_id": "VARCHAR(100)",
+                "created_at": "TIMESTAMP"
+            },
+            "allowed_aspects": [
+                "Rasa",
+                "Harga",
+                "Pelayanan",
+                "Tempat"
+            ],
+            "sentiment_values": [
+                "positive",
+                "negative",
+                null
+            ],
+            "expected_granularity": "One row per review per aspect."
+        }
+    },
+    "data_science_rules": {
+        "sentiment_source": "Review text only",
+        "star_rating_used_for_sentiment": false,
+        "competitor_absa": false,
+        "neutral_forced_to_binary": false,
+        "unclassified_preserved_as_null": true,
+        "not_mentioned_sentiment": null,
+        "manual_gold_label_available": false,
+        "pseudo_label_limitation_documented": true
+    },
+    "integration_flow": [
+        "Google Maps scraping",
+        "Raw review staging",
+        "Review identity validation",
+        "Incremental eligibility filtering",
+        "ABSA inference for Bakso Lintang",
+        "Review-level data mapping",
+        "Aspect-level data mapping",
+        "PostgreSQL persistence by FS backend",
+        "Dashboard consumption"
+    ],
+    "compatibility_decisions": [
+        "Reuse businesses table",
+        "Preserve reviews table",
+        "Propose external_review_id, place_id, and scraped_at extensions",
+        "Propose normalized review_aspects table",
+        "Preserve existing wide aspect columns",
+        "Preserve NULL sentiment semantics",
+        "Use place_id + external_review_id as proposed identity",
+        "Store model metadata in review_aspects"
+    ]
+}

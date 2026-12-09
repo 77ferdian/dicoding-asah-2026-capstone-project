@@ -1,0 +1,491 @@
+business_title,review_year,review_month,year_month,total_reviews,reviews_with_text,reviews_without_text,reviews_with_absa,average_stars
+Bakso Lintang,2018,2,2018-02,9,5,4,5,4.111
+Bakso Lintang,2018,3,2018-03,13,7,6,7,4.538
+Bakso Lintang,2018,4,2018-04,12,8,4,8,4.333
+Bakso Lintang,2018,5,2018-05,14,8,6,8,4.143
+Bakso Lintang,2018,6,2018-06,11,3,8,3,4.636
+Bakso Lintang,2018,7,2018-07,22,12,10,12,4.5
+Bakso Lintang,2018,8,2018-08,5,3,2,3,4.4
+Bakso Lintang,2018,9,2018-09,11,2,9,2,3.909
+Bakso Lintang,2018,10,2018-10,13,9,4,9,3.769
+Bakso Lintang,2018,11,2018-11,16,6,10,6,3.938
+Bakso Lintang,2018,12,2018-12,22,11,11,11,4.227
+Bakso Lintang,2019,1,2019-01,18,11,7,10,3.833
+Bakso Lintang,2019,2,2019-02,16,7,9,7,4.562
+Bakso Lintang,2019,3,2019-03,14,9,5,9,4.571
+Bakso Lintang,2019,4,2019-04,16,8,8,8,4.25
+Bakso Lintang,2019,5,2019-05,14,8,6,8,4.429
+Bakso Lintang,2019,6,2019-06,18,10,8,10,4.5
+Bakso Lintang,2019,7,2019-07,20,6,14,6,4.55
+Bakso Lintang,2019,8,2019-08,15,7,8,7,4.467
+Bakso Lintang,2019,9,2019-09,22,8,14,8,4.636
+Bakso Lintang,2019,10,2019-10,11,4,7,4,4.0
+Bakso Lintang,2019,11,2019-11,26,9,17,9,4.154
+Bakso Lintang,2019,12,2019-12,23,10,13,10,4.435
+Bakso Lintang,2020,1,2020-01,31,9,22,9,4.29
+Bakso Lintang,2020,2,2020-02,32,12,20,12,4.188
+Bakso Lintang,2020,3,2020-03,12,3,9,3,3.833
+Bakso Lintang,2020,4,2020-04,3,1,2,1,4.667
+Bakso Lintang,2020,5,2020-05,6,2,4,2,4.0
+Bakso Lintang,2020,6,2020-06,8,3,5,3,4.25
+Bakso Lintang,2020,7,2020-07,10,5,5,5,4.1
+Bakso Lintang,2020,8,2020-08,4,2,2,2,4.75
+Bakso Lintang,2020,9,2020-09,13,4,9,4,4.692
+Bakso Lintang,2020,10,2020-10,18,12,6,12,4.722
+Bakso Lintang,2020,11,2020-11,10,4,6,4,4.3
+Bakso Lintang,2020,12,2020-12,10,4,6,4,4.5
+Bakso Lintang,2021,1,2021-01,18,7,11,7,4.389
+Bakso Lintang,2021,2,2021-02,9,4,5,4,4.111
+Bakso Lintang,2021,3,2021-03,1,0,1,0,5.0
+Bakso Lintang,2021,4,2021-04,5,3,2,3,5.0
+Bakso Lintang,2021,5,2021-05,2,2,0,2,3.0
+Bakso Lintang,2021,6,2021-06,6,2,4,2,5.0
+Bakso Lintang,2021,7,2021-07,11,5,6,5,4.182
+Bakso Lintang,2021,8,2021-08,9,5,4,5,4.556
+Bakso Lintang,2021,9,2021-09,7,5,2,5,4.571
+Bakso Lintang,2021,10,2021-10,9,2,7,2,4.778
+Bakso Lintang,2021,11,2021-11,6,2,4,2,4.833
+Bakso Lintang,2021,12,2021-12,4,3,1,3,4.0
+Bakso Lintang,2022,1,2022-01,7,5,2,5,5.0
+Bakso Lintang,2022,2,2022-02,8,4,4,4,4.5
+Bakso Lintang,2022,3,2022-03,6,3,3,3,4.5
+Bakso Lintang,2022,4,2022-04,7,2,5,2,4.429
+Bakso Lintang,2022,5,2022-05,6,2,4,2,4.0
+Bakso Lintang,2022,6,2022-06,12,5,7,5,4.0
+Bakso Lintang,2022,7,2022-07,3,0,3,0,5.0
+Bakso Lintang,2022,8,2022-08,5,4,1,4,4.4
+Bakso Lintang,2022,9,2022-09,7,1,6,1,4.571
+Bakso Lintang,2022,10,2022-10,4,2,2,2,4.0
+Bakso Lintang,2022,11,2022-11,4,1,3,1,4.75
+Bakso Lintang,2023,1,2023-01,3,3,0,3,4.333
+Bakso Lintang,2023,2,2023-02,4,2,2,2,4.75
+Bakso Lintang,2023,4,2023-04,4,1,3,1,3.75
+Bakso Lintang,2023,5,2023-05,7,5,2,5,4.429
+Bakso Lintang,2023,6,2023-06,1,0,1,0,3.0
+Bakso Lintang,2023,7,2023-07,2,1,1,1,4.5
+Bakso Lintang,2023,8,2023-08,7,5,2,5,4.571
+Bakso Lintang,2023,9,2023-09,7,2,5,2,4.429
+Bakso Lintang,2023,10,2023-10,1,0,1,0,3.0
+Bakso Lintang,2023,11,2023-11,1,1,0,1,5.0
+Bakso Lintang,2023,12,2023-12,1,1,0,1,3.0
+Bakso Lintang,2024,1,2024-01,2,1,1,1,4.5
+Bakso Lintang,2024,2,2024-02,2,1,1,1,5.0
+Bakso Lintang,2024,3,2024-03,3,1,2,1,4.0
+Bakso Lintang,2024,4,2024-04,3,1,2,1,4.667
+Bakso Lintang,2024,5,2024-05,3,3,0,3,4.0
+Bakso Lintang,2024,6,2024-06,2,1,1,1,5.0
+Bakso Lintang,2024,7,2024-07,3,2,1,2,4.667
+Bakso Lintang,2024,8,2024-08,2,0,2,0,5.0
+Bakso Lintang,2024,9,2024-09,4,4,0,4,3.5
+Bakso Lintang,2024,10,2024-10,2,0,2,0,5.0
+Bakso Lintang,2024,11,2024-11,3,1,2,1,4.333
+Bakso Lintang,2025,1,2025-01,9,8,1,8,4.778
+Bakso Lintang,2025,2,2025-02,124,113,11,113,4.944
+Bakso Lintang,2025,3,2025-03,99,97,2,96,4.818
+Bakso Lintang,2025,4,2025-04,125,113,12,113,4.96
+Bakso Lintang,2025,5,2025-05,166,149,17,149,4.988
+Bakso Lintang,2025,6,2025-06,109,99,10,98,4.945
+Bakso Lintang,2025,7,2025-07,9,7,2,7,4.778
+Bakso Lintang,2025,8,2025-08,29,26,3,26,5.0
+Bakso Lintang,2025,9,2025-09,63,59,4,58,4.825
+Bakso Lintang,2025,10,2025-10,65,60,5,60,4.877
+Bakso Lintang,2025,11,2025-11,86,74,12,74,4.977
+Bakso Lintang,2025,12,2025-12,37,31,6,31,4.919
+Bakso Lintang,2026,1,2026-01,27,26,1,26,4.889
+Bakso Lintang,2026,2,2026-02,49,42,7,42,4.939
+Bakso Lintang,2026,3,2026-03,2,2,0,2,4.5
+Bakso Lintang,2026,4,2026-04,19,18,1,18,4.789
+Bakso Lintang,2026,5,2026-05,9,6,3,6,5.0
+Bakso Lintang,2026,6,2026-06,8,7,1,7,3.75
+Bakso Lintang,2026,7,2026-07,5,5,0,5,4.4
+Bakso Lintang,2026,8,2026-08,4,4,0,4,3.25
+Bakso Lintang,2026,9,2026-09,4,4,0,4,4.0
+Bakso Lintang,2026,10,2026-10,8,4,4,4,4.5
+Bakso Lintang,2026,11,2026-11,3,2,1,2,4.333
+Bakso Mas Roy,2023,6,2023-06,87,42,45,0,3.034
+Bakso Mas Roy,2023,7,2023-07,381,144,237,0,3.69
+Bakso Mas Roy,2023,8,2023-08,433,165,268,0,3.88
+Bakso Mas Roy,2023,9,2023-09,178,83,95,0,3.59
+Bakso Mas Roy,2023,10,2023-10,126,69,57,0,3.413
+Bakso Mas Roy,2023,11,2023-11,114,48,66,0,3.395
+Bakso Mas Roy,2023,12,2023-12,179,77,102,0,3.838
+Bakso Mas Roy,2024,1,2024-01,269,122,147,0,3.394
+Bakso Mas Roy,2024,2,2024-02,145,72,73,0,3.303
+Bakso Mas Roy,2024,3,2024-03,221,90,131,0,3.303
+Bakso Mas Roy,2024,4,2024-04,99,46,53,0,3.354
+Bakso Mas Roy,2024,5,2024-05,72,38,34,0,3.694
+Bakso Mas Roy,2024,6,2024-06,68,33,35,0,4.162
+Bakso Mas Roy,2024,7,2024-07,102,43,59,0,3.833
+Bakso Mas Roy,2024,8,2024-08,61,30,31,0,4.049
+Bakso Mas Roy,2024,9,2024-09,86,34,52,0,3.628
+Bakso Mas Roy,2024,10,2024-10,87,45,42,0,3.816
+Bakso Mas Roy,2024,11,2024-11,47,22,25,0,3.872
+Bakso Mas Roy,2024,12,2024-12,94,46,48,0,3.787
+Bakso Mas Roy,2025,1,2025-01,88,41,47,0,4.307
+Bakso Mas Roy,2025,2,2025-02,76,40,36,0,3.803
+Bakso Mas Roy,2025,3,2025-03,43,26,17,0,3.93
+Bakso Mas Roy,2025,4,2025-04,40,22,18,0,3.525
+Bakso Mas Roy,2025,5,2025-05,36,26,10,0,4.528
+Bakso Mas Roy,2025,6,2025-06,22,11,11,0,4.182
+Bakso Mas Roy,2025,7,2025-07,29,11,18,0,4.31
+Bakso Mas Roy,2025,8,2025-08,34,17,17,0,4.294
+Bakso Mas Roy,2025,9,2025-09,27,14,13,0,4.37
+Bakso Mas Roy,2025,10,2025-10,31,17,14,0,3.677
+Bakso Mas Roy,2025,11,2025-11,29,15,14,0,4.621
+Bakso Mas Roy,2025,12,2025-12,26,16,10,0,4.385
+Bakso Mas Roy,2026,1,2026-01,26,12,14,0,3.923
+Bakso Mas Roy,2026,2,2026-02,17,8,9,0,3.941
+Bakso Mas Roy,2026,3,2026-03,33,25,8,0,4.061
+Bakso Mas Roy,2026,4,2026-04,40,27,13,0,4.55
+Bakso Mas Roy,2026,5,2026-05,15,8,7,0,3.667
+Bakso Mas Roy,2026,6,2026-06,40,27,13,0,4.6
+Bakso Mas Roy,2026,7,2026-07,45,36,9,0,4.756
+Bakso Mas Roy,2026,8,2026-08,19,8,11,0,4.158
+Bakso Mas Roy,2026,9,2026-09,12,6,6,0,4.0
+Bakso Mas Roy,2026,10,2026-10,14,8,6,0,3.714
+Bakso Mas Roy,2026,11,2026-11,3,0,3,0,5.0
+Bakso Omen Again,2018,2,2018-02,4,0,4,0,4.5
+Bakso Omen Again,2018,3,2018-03,17,10,7,0,4.471
+Bakso Omen Again,2018,4,2018-04,21,14,7,0,4.524
+Bakso Omen Again,2018,5,2018-05,13,8,5,0,4.615
+Bakso Omen Again,2018,6,2018-06,20,17,3,0,4.5
+Bakso Omen Again,2018,7,2018-07,25,18,7,0,4.44
+Bakso Omen Again,2018,8,2018-08,18,15,3,0,4.333
+Bakso Omen Again,2018,9,2018-09,29,19,10,0,4.621
+Bakso Omen Again,2018,10,2018-10,41,25,16,0,4.585
+Bakso Omen Again,2018,11,2018-11,21,16,5,0,4.095
+Bakso Omen Again,2018,12,2018-12,33,21,12,0,4.667
+Bakso Omen Again,2019,1,2019-01,36,24,12,0,4.556
+Bakso Omen Again,2019,2,2019-02,28,17,11,0,4.607
+Bakso Omen Again,2019,3,2019-03,41,23,18,0,4.366
+Bakso Omen Again,2019,4,2019-04,24,12,12,0,4.417
+Bakso Omen Again,2019,5,2019-05,46,25,21,0,4.239
+Bakso Omen Again,2019,6,2019-06,30,12,18,0,4.333
+Bakso Omen Again,2019,7,2019-07,43,17,26,0,4.512
+Bakso Omen Again,2019,8,2019-08,38,14,24,0,4.5
+Bakso Omen Again,2019,9,2019-09,54,18,36,0,4.556
+Bakso Omen Again,2019,10,2019-10,54,17,37,0,4.259
+Bakso Omen Again,2019,11,2019-11,41,13,28,0,4.537
+Bakso Omen Again,2019,12,2019-12,47,20,27,0,4.511
+Bakso Omen Again,2020,1,2020-01,63,28,35,0,4.524
+Bakso Omen Again,2020,2,2020-02,46,20,26,0,4.478
+Bakso Omen Again,2020,3,2020-03,40,14,26,0,4.775
+Bakso Omen Again,2020,4,2020-04,4,3,1,0,4.75
+Bakso Omen Again,2020,5,2020-05,7,2,5,0,4.857
+Bakso Omen Again,2020,6,2020-06,22,12,10,0,4.818
+Bakso Omen Again,2020,7,2020-07,35,13,22,0,4.657
+Bakso Omen Again,2020,8,2020-08,22,9,13,0,4.818
+Bakso Omen Again,2020,9,2020-09,32,15,17,0,4.594
+Bakso Omen Again,2020,10,2020-10,24,9,15,0,4.583
+Bakso Omen Again,2020,11,2020-11,40,18,22,0,4.75
+Bakso Omen Again,2020,12,2020-12,29,14,15,0,4.448
+Bakso Omen Again,2021,1,2021-01,26,12,14,0,4.654
+Bakso Omen Again,2021,2,2021-02,24,9,15,0,4.708
+Bakso Omen Again,2021,3,2021-03,25,15,10,0,4.64
+Bakso Omen Again,2021,4,2021-04,32,15,17,0,4.5
+Bakso Omen Again,2021,5,2021-05,29,12,17,0,4.655
+Bakso Omen Again,2021,6,2021-06,34,22,12,0,4.382
+Bakso Omen Again,2021,7,2021-07,7,4,3,0,4.714
+Bakso Omen Again,2021,8,2021-08,14,9,5,0,4.857
+Bakso Omen Again,2021,9,2021-09,34,13,21,0,4.853
+Bakso Omen Again,2021,10,2021-10,24,12,12,0,4.708
+Bakso Omen Again,2021,11,2021-11,19,6,13,0,4.737
+Bakso Omen Again,2021,12,2021-12,16,4,12,0,4.562
+Bakso Omen Again,2022,1,2022-01,19,9,10,0,4.684
+Bakso Omen Again,2022,2,2022-02,21,11,10,0,4.619
+Bakso Omen Again,2022,3,2022-03,21,7,14,0,4.381
+Bakso Omen Again,2022,4,2022-04,22,12,10,0,4.727
+Bakso Omen Again,2022,5,2022-05,11,5,6,0,4.818
+Bakso Omen Again,2022,6,2022-06,22,14,8,0,4.0
+Bakso Omen Again,2022,7,2022-07,14,5,9,0,4.786
+Bakso Omen Again,2022,8,2022-08,11,4,7,0,4.455
+Bakso Omen Again,2022,9,2022-09,19,11,8,0,4.474
+Bakso Omen Again,2022,10,2022-10,17,6,11,0,4.824
+Bakso Omen Again,2022,11,2022-11,24,12,12,0,4.875
+Bakso Omen Again,2022,12,2022-12,18,7,11,0,4.444
+Bakso Omen Again,2023,1,2023-01,18,7,11,0,4.556
+Bakso Omen Again,2023,2,2023-02,9,4,5,0,4.0
+Bakso Omen Again,2023,3,2023-03,14,7,7,0,4.643
+Bakso Omen Again,2023,4,2023-04,12,4,8,0,4.5
+Bakso Omen Again,2023,5,2023-05,13,3,10,0,4.231
+Bakso Omen Again,2023,6,2023-06,18,9,9,0,4.722
+Bakso Omen Again,2023,7,2023-07,14,7,7,0,4.643
+Bakso Omen Again,2023,8,2023-08,20,11,9,0,4.35
+Bakso Omen Again,2023,9,2023-09,12,7,5,0,4.667
+Bakso Omen Again,2023,10,2023-10,13,6,7,0,4.462
+Bakso Omen Again,2023,11,2023-11,17,8,9,0,4.765
+Bakso Omen Again,2023,12,2023-12,7,3,4,0,4.714
+Bakso Omen Again,2024,1,2024-01,8,5,3,0,4.625
+Bakso Omen Again,2024,2,2024-02,8,3,5,0,4.875
+Bakso Omen Again,2024,3,2024-03,7,1,6,0,4.857
+Bakso Omen Again,2024,4,2024-04,5,2,3,0,4.4
+Bakso Omen Again,2024,5,2024-05,12,8,4,0,4.917
+Bakso Omen Again,2024,6,2024-06,10,4,6,0,4.8
+Bakso Omen Again,2024,7,2024-07,9,4,5,0,4.667
+Bakso Omen Again,2024,8,2024-08,6,0,6,0,4.833
+Bakso Omen Again,2024,9,2024-09,9,2,7,0,4.333
+Bakso Omen Again,2024,10,2024-10,10,2,8,0,4.7
+Bakso Omen Again,2024,11,2024-11,7,2,5,0,5.0
+Bakso Omen Again,2024,12,2024-12,6,2,4,0,4.667
+Bakso Omen Again,2025,1,2025-01,5,3,2,0,5.0
+Bakso Omen Again,2025,2,2025-02,2,1,1,0,4.5
+Bakso Omen Again,2025,3,2025-03,3,2,1,0,4.667
+Bakso Omen Again,2025,4,2025-04,11,6,5,0,4.545
+Bakso Omen Again,2025,5,2025-05,4,1,3,0,4.25
+Bakso Omen Again,2025,6,2025-06,9,6,3,0,4.667
+Bakso Omen Again,2025,7,2025-07,7,4,3,0,4.571
+Bakso Omen Again,2025,8,2025-08,3,2,1,0,5.0
+Bakso Omen Again,2025,9,2025-09,5,2,3,0,4.6
+Bakso Omen Again,2025,10,2025-10,4,1,3,0,4.5
+Bakso Omen Again,2025,11,2025-11,8,5,3,0,4.625
+Bakso Omen Again,2025,12,2025-12,5,2,3,0,4.2
+Bakso Omen Again,2026,1,2026-01,1,1,0,0,5.0
+Bakso Omen Again,2026,2,2026-02,4,2,2,0,4.75
+Bakso Omen Again,2026,3,2026-03,2,2,0,0,4.0
+Bakso Omen Again,2026,4,2026-04,3,0,3,0,5.0
+Bakso Omen Again,2026,5,2026-05,4,2,2,0,4.5
+Bakso Omen Again,2026,6,2026-06,3,2,1,0,4.333
+Bakso Omen Again,2026,7,2026-07,4,1,3,0,3.75
+Bakso Omen Again,2026,8,2026-08,4,1,3,0,5.0
+Bakso Omen Again,2026,9,2026-09,3,2,1,0,5.0
+Bakso Omen Again,2026,10,2026-10,1,0,1,0,5.0
+Bakso Pratama,2020,10,2020-10,47,19,28,0,4.702
+Bakso Pratama,2020,11,2020-11,86,43,43,0,4.337
+Bakso Pratama,2020,12,2020-12,109,55,54,0,4.615
+Bakso Pratama,2021,1,2021-01,81,38,43,0,4.432
+Bakso Pratama,2021,2,2021-02,62,34,28,0,4.629
+Bakso Pratama,2021,3,2021-03,74,45,29,0,4.662
+Bakso Pratama,2021,4,2021-04,91,45,46,0,4.527
+Bakso Pratama,2021,5,2021-05,64,32,32,0,4.562
+Bakso Pratama,2021,6,2021-06,118,54,64,0,4.475
+Bakso Pratama,2021,7,2021-07,43,25,18,0,4.372
+Bakso Pratama,2021,8,2021-08,75,39,36,0,4.6
+Bakso Pratama,2021,9,2021-09,70,42,28,0,4.529
+Bakso Pratama,2021,10,2021-10,74,47,27,0,4.608
+Bakso Pratama,2021,11,2021-11,61,30,31,0,4.541
+Bakso Pratama,2021,12,2021-12,54,27,27,0,4.519
+Bakso Pratama,2022,1,2022-01,61,26,35,0,4.361
+Bakso Pratama,2022,2,2022-02,42,19,23,0,4.5
+Bakso Pratama,2022,3,2022-03,39,21,18,0,4.513
+Bakso Pratama,2022,4,2022-04,45,21,24,0,4.378
+Bakso Pratama,2022,5,2022-05,40,18,22,0,4.675
+Bakso Pratama,2022,6,2022-06,57,28,29,0,4.596
+Bakso Pratama,2022,7,2022-07,42,14,28,0,4.333
+Bakso Pratama,2022,8,2022-08,39,17,22,0,4.615
+Bakso Pratama,2022,9,2022-09,40,21,19,0,4.35
+Bakso Pratama,2022,10,2022-10,35,14,21,0,4.657
+Bakso Pratama,2022,11,2022-11,26,11,15,0,4.769
+Bakso Pratama,2022,12,2022-12,42,20,22,0,4.69
+Bakso Pratama,2023,1,2023-01,35,8,27,0,4.543
+Bakso Pratama,2023,2,2023-02,44,22,22,0,4.682
+Bakso Pratama,2023,3,2023-03,32,16,16,0,4.75
+Bakso Pratama,2023,4,2023-04,28,11,17,0,4.357
+Bakso Pratama,2023,5,2023-05,37,14,23,0,4.649
+Bakso Pratama,2023,6,2023-06,59,35,24,0,4.797
+Bakso Pratama,2023,7,2023-07,39,23,16,0,4.641
+Bakso Pratama,2023,8,2023-08,34,13,21,0,4.441
+Bakso Pratama,2023,9,2023-09,26,8,18,0,4.577
+Bakso Pratama,2023,10,2023-10,33,14,19,0,4.636
+Bakso Pratama,2023,11,2023-11,40,17,23,0,4.625
+Bakso Pratama,2023,12,2023-12,34,15,19,0,4.765
+Bakso Pratama,2024,1,2024-01,31,14,17,0,4.645
+Bakso Pratama,2024,2,2024-02,30,10,20,0,4.8
+Bakso Pratama,2024,3,2024-03,31,12,19,0,4.419
+Bakso Pratama,2024,4,2024-04,24,10,14,0,4.625
+Bakso Pratama,2024,5,2024-05,21,12,9,0,4.667
+Bakso Pratama,2024,6,2024-06,21,15,6,0,4.381
+Bakso Pratama,2024,7,2024-07,22,9,13,0,4.818
+Bakso Pratama,2024,8,2024-08,34,14,20,0,4.529
+Bakso Pratama,2024,9,2024-09,15,7,8,0,4.867
+Bakso Pratama,2024,10,2024-10,22,7,15,0,4.591
+Bakso Pratama,2024,11,2024-11,24,11,13,0,4.667
+Bakso Pratama,2024,12,2024-12,25,9,16,0,4.84
+Bakso Pratama,2025,1,2025-01,15,5,10,0,4.867
+Bakso Pratama,2025,2,2025-02,17,11,6,0,4.882
+Bakso Pratama,2025,3,2025-03,8,4,4,0,4.875
+Bakso Pratama,2025,4,2025-04,14,8,6,0,4.571
+Bakso Pratama,2025,5,2025-05,18,14,4,0,4.722
+Bakso Pratama,2025,6,2025-06,19,7,12,0,4.368
+Bakso Pratama,2025,7,2025-07,18,9,9,0,4.778
+Bakso Pratama,2025,8,2025-08,23,11,12,0,4.739
+Bakso Pratama,2025,9,2025-09,16,10,6,0,4.688
+Bakso Pratama,2025,10,2025-10,19,9,10,0,3.632
+Bakso Pratama,2025,11,2025-11,18,6,12,0,4.722
+Bakso Pratama,2025,12,2025-12,20,8,12,0,4.6
+Bakso Pratama,2026,1,2026-01,16,6,10,0,4.625
+Bakso Pratama,2026,2,2026-02,10,6,4,0,4.7
+Bakso Pratama,2026,3,2026-03,12,4,8,0,5.0
+Bakso Pratama,2026,4,2026-04,18,9,9,0,4.111
+Bakso Pratama,2026,5,2026-05,19,7,12,0,4.158
+Bakso Pratama,2026,6,2026-06,13,6,7,0,4.615
+Bakso Pratama,2026,7,2026-07,27,14,13,0,4.444
+Bakso Pratama,2026,8,2026-08,16,10,6,0,4.375
+Bakso Pratama,2026,9,2026-09,17,9,8,0,4.412
+Bakso Pratama,2026,10,2026-10,11,5,6,0,4.364
+Bakso Pratama,2026,11,2026-11,7,6,1,0,4.143
+"Bakso So'un & Mie Ayam ""Mojopahit""",2020,12,2020-12,6,1,5,0,4.333
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,1,2021-01,62,28,34,0,4.597
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,2,2021-02,58,36,22,0,4.517
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,3,2021-03,61,33,28,0,4.623
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,4,2021-04,28,16,12,0,4.679
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,5,2021-05,13,7,6,0,4.692
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,6,2021-06,52,28,24,0,4.885
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,7,2021-07,4,1,3,0,5.0
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,8,2021-08,14,4,10,0,4.643
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,9,2021-09,38,16,22,0,4.789
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,10,2021-10,48,24,24,0,4.729
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,11,2021-11,41,16,25,0,4.683
+"Bakso So'un & Mie Ayam ""Mojopahit""",2021,12,2021-12,42,19,23,0,4.714
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,1,2022-01,48,20,28,0,4.625
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,2,2022-02,40,17,23,0,4.7
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,3,2022-03,40,23,17,0,4.45
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,4,2022-04,18,8,10,0,4.667
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,5,2022-05,18,8,10,0,4.944
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,6,2022-06,33,19,14,0,4.394
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,7,2022-07,35,12,23,0,4.714
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,8,2022-08,30,10,20,0,4.8
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,9,2022-09,30,17,13,0,4.8
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,10,2022-10,37,16,21,0,4.405
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,11,2022-11,43,16,27,0,4.674
+"Bakso So'un & Mie Ayam ""Mojopahit""",2022,12,2022-12,35,22,13,0,4.8
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,1,2023-01,19,10,9,0,4.684
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,2,2023-02,26,10,16,0,4.692
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,3,2023-03,27,13,14,0,4.593
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,4,2023-04,19,10,9,0,4.368
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,5,2023-05,21,12,9,0,4.762
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,6,2023-06,33,20,13,0,4.727
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,7,2023-07,34,18,16,0,4.206
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,8,2023-08,21,14,7,0,4.667
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,9,2023-09,26,17,9,0,4.808
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,10,2023-10,27,13,14,0,4.667
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,11,2023-11,24,14,10,0,4.167
+"Bakso So'un & Mie Ayam ""Mojopahit""",2023,12,2023-12,28,13,15,0,4.321
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,1,2024-01,30,16,14,0,4.633
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,2,2024-02,15,7,8,0,4.733
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,3,2024-03,31,11,20,0,4.484
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,4,2024-04,11,3,8,0,4.182
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,5,2024-05,43,23,20,0,4.326
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,6,2024-06,42,21,21,0,4.595
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,7,2024-07,28,16,12,0,4.607
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,8,2024-08,26,16,10,0,4.538
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,9,2024-09,30,18,12,0,4.5
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,10,2024-10,28,16,12,0,4.571
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,11,2024-11,30,17,13,0,4.567
+"Bakso So'un & Mie Ayam ""Mojopahit""",2024,12,2024-12,28,14,14,0,4.5
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,1,2025-01,24,16,8,0,4.708
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,2,2025-02,26,16,10,0,4.577
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,3,2025-03,11,5,6,0,4.545
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,4,2025-04,14,8,6,0,4.429
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,5,2025-05,17,12,5,0,4.588
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,6,2025-06,26,19,7,0,4.615
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,7,2025-07,21,11,10,0,4.381
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,8,2025-08,17,9,8,0,4.588
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,9,2025-09,19,9,10,0,4.526
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,10,2025-10,21,10,11,0,4.571
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,11,2025-11,23,15,8,0,4.565
+"Bakso So'un & Mie Ayam ""Mojopahit""",2025,12,2025-12,25,16,9,0,4.52
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,1,2026-01,25,12,13,0,4.4
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,2,2026-02,19,12,7,0,4.421
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,3,2026-03,8,4,4,0,4.625
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,4,2026-04,19,10,9,0,4.632
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,5,2026-05,25,16,9,0,4.64
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,6,2026-06,18,7,11,0,4.5
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,7,2026-07,14,9,5,0,4.286
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,8,2026-08,18,12,6,0,4.667
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,9,2026-09,13,6,7,0,4.846
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,10,2026-10,18,11,7,0,4.5
+"Bakso So'un & Mie Ayam ""Mojopahit""",2026,11,2026-11,8,5,3,0,4.25
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,2,2019-02,23,13,10,0,4.478
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,3,2019-03,35,13,22,0,4.543
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,4,2019-04,36,21,15,0,4.472
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,5,2019-05,32,18,14,0,4.594
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,6,2019-06,28,13,15,0,4.321
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,7,2019-07,40,20,20,0,4.3
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,8,2019-08,43,21,22,0,4.605
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,9,2019-09,44,15,29,0,4.614
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,10,2019-10,44,17,27,0,4.477
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,11,2019-11,53,24,29,0,4.547
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2019,12,2019-12,42,22,20,0,4.595
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,1,2020-01,59,27,32,0,4.61
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,2,2020-02,47,13,34,0,4.553
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,3,2020-03,33,7,26,0,4.424
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,4,2020-04,3,2,1,0,5.0
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,5,2020-05,10,3,7,0,4.8
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,6,2020-06,18,7,11,0,4.444
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,7,2020-07,31,8,23,0,4.645
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,8,2020-08,36,16,20,0,4.667
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,9,2020-09,18,12,6,0,4.444
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,10,2020-10,19,6,13,0,4.789
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,11,2020-11,17,8,9,0,4.235
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2020,12,2020-12,37,12,25,0,4.703
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,1,2021-01,23,9,14,0,4.783
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,2,2021-02,23,15,8,0,4.522
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,3,2021-03,32,16,16,0,4.688
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,4,2021-04,28,14,14,0,4.571
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,5,2021-05,35,17,18,0,4.543
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,6,2021-06,28,17,11,0,4.571
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,7,2021-07,16,6,10,0,4.812
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,8,2021-08,20,14,6,0,4.55
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,9,2021-09,21,10,11,0,4.619
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,10,2021-10,18,13,5,0,4.333
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,11,2021-11,25,8,17,0,4.6
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2021,12,2021-12,24,15,9,0,4.708
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,1,2022-01,28,15,13,0,4.714
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,2,2022-02,15,6,9,0,4.667
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,3,2022-03,19,10,9,0,4.579
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,4,2022-04,18,8,10,0,4.722
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,5,2022-05,32,18,14,0,4.406
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,6,2022-06,32,12,20,0,4.719
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,7,2022-07,14,8,6,0,4.143
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,8,2022-08,20,7,13,0,4.8
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,9,2022-09,20,10,10,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,10,2022-10,16,9,7,0,4.375
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,11,2022-11,19,10,9,0,4.474
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2022,12,2022-12,23,13,10,0,4.739
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,1,2023-01,24,10,14,0,4.667
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,2,2023-02,16,5,11,0,4.688
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,3,2023-03,16,5,11,0,4.562
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,4,2023-04,10,3,7,0,4.9
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,5,2023-05,16,8,8,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,6,2023-06,13,9,4,0,4.769
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,7,2023-07,11,3,8,0,5.0
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,8,2023-08,17,5,12,0,4.353
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,9,2023-09,7,3,4,0,4.857
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,10,2023-10,16,5,11,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,11,2023-11,15,8,7,0,4.867
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2023,12,2023-12,16,7,9,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,1,2024-01,24,11,13,0,4.708
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,2,2024-02,18,10,8,0,4.167
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,3,2024-03,22,10,12,0,4.636
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,4,2024-04,14,7,7,0,4.429
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,5,2024-05,23,12,11,0,4.391
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,6,2024-06,34,22,12,0,4.471
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,7,2024-07,20,9,11,0,4.65
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,8,2024-08,11,5,6,0,4.455
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,9,2024-09,13,4,9,0,4.846
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,10,2024-10,11,4,7,0,4.545
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,11,2024-11,20,7,13,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2024,12,2024-12,10,5,5,0,4.6
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,1,2025-01,10,7,3,0,4.8
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,2,2025-02,12,9,3,0,4.167
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,3,2025-03,7,2,5,0,4.571
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,4,2025-04,12,6,6,0,4.583
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,5,2025-05,10,5,5,0,4.4
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,6,2025-06,10,6,4,0,4.6
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,7,2025-07,13,7,6,0,4.846
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,8,2025-08,9,5,4,0,5.0
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,9,2025-09,16,8,8,0,4.562
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,10,2025-10,13,6,7,0,4.846
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,11,2025-11,17,9,8,0,4.529
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2025,12,2025-12,13,9,4,0,4.769
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,1,2026-01,12,8,4,0,4.417
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,2,2026-02,11,7,4,0,4.818
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,3,2026-03,5,2,3,0,4.8
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,4,2026-04,7,4,3,0,4.857
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,5,2026-05,14,8,6,0,4.714
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,6,2026-06,13,8,5,0,4.846
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,7,2026-07,10,4,6,0,5.0
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,8,2026-08,12,6,6,0,4.417
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,9,2026-09,16,7,9,0,4.75
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,10,2026-10,7,3,4,0,5.0
+Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris,2026,11,2026-11,7,2,5,0,4.286

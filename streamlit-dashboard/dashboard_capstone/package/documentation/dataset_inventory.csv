@@ -1,0 +1,13 @@
+﻿dataset,description,rows,columns
+historical_reviews.csv,"Data historis ulasan enam bisnis, termasuk atribut ulasan dan hasil ABSA Bakso Lintang.",13973,30
+business_summary.csv,Ringkasan jumlah ulasan dan karakteristik data untuk setiap bisnis.,6,8
+yearly_aggregation.csv,Agregasi jumlah ulasan dan karakteristik ulasan berdasarkan bisnis dan tahun.,44,7
+monthly_aggregation.csv,Agregasi jumlah ulasan dan karakteristik ulasan berdasarkan bisnis dan bulan.,490,9
+daily_aggregation.csv,Agregasi jumlah ulasan dan karakteristik ulasan berdasarkan bisnis dan tanggal.,7034,11
+aspect_summary.csv,"Ringkasan hasil ABSA untuk aspek Rasa, Harga, Pelayanan, dan Tempat pada Bakso Lintang.",4,8
+yearly_sentiment.csv,Agregasi hasil sentimen ABSA berdasarkan aspek dan tahun.,35,6
+monthly_sentiment.csv,Agregasi hasil sentimen ABSA berdasarkan aspek dan bulan.,266,6
+classification_status.csv,Distribusi status klasifikasi pseudo-label pada hasil ABSA.,20,3
+business_comparison.csv,"Perbandingan deskriptif enam bisnis berdasarkan jumlah ulasan, rating, dan ketersediaan teks.",6,10
+yearly_comparison.csv,Perbandingan deskriptif jumlah ulasan dan rating bisnis berdasarkan tahun.,44,6
+daily_sentiment.csv,Agregasi sentimen dan penyebutan empat aspek Bakso Lintang berdasarkan tanggal ulasan untuk kebutuhan drill-down harian.,2276,10

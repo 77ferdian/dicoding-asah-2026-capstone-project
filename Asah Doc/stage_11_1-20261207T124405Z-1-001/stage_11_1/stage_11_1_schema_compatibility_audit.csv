@@ -1,0 +1,11 @@
+component,current_status,finding,decision
+businesses,EXISTS,Business master table is already available.,REUSE_EXISTING_TABLE
+reviews,EXISTS,Main review table is already available.,PRESERVE_EXISTING_TABLE
+external_review_id,MISSING,Google Maps reviewId is not stored separately.,PROPOSE_SCHEMA_EXTENSION
+place_id,MISSING,Google Maps placeId is not stored.,PROPOSE_SCHEMA_EXTENSION
+scraped_at,MISSING,Scraping timestamp is not stored.,PROPOSE_SCHEMA_EXTENSION
+review_aspects,MISSING,No normalized per-aspect ABSA result table.,PROPOSE_NEW_TABLE
+existing_aspect_columns,EXISTS,Four wide aspect columns already exist in reviews.,PRESERVE_FOR_COMPATIBILITY
+nullable_sentiment,SUPPORTED,SQL CHECK constraint permits NULL sentiment.,PRESERVE_NULL_SEMANTICS
+unique_external_review,MISSING,No unique constraint for external review identity.,PROPOSE_UNIQUE_CONSTRAINT
+model_metadata,MISSING,No dedicated storage for model version and confidence.,STORE_IN_REVIEW_ASPECTS

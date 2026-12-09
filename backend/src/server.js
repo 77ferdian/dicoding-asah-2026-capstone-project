@@ -13,8 +13,17 @@ const ExpansionRoutes = require('./services/expansion/ExpansionRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Security hardening
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
 app.use(corsConfig);
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -32,6 +41,10 @@ app.use('/expansion', ExpansionRoutes);
 // Global error handler
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`✅ Lintang Bakso API running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`✅ Lintang Bakso API running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

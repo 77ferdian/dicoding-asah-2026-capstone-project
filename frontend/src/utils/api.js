@@ -168,6 +168,55 @@ export const apiClient = {
     }
     return { status: 'success' };
   },
+
+  async sendChatMessage({ question, aspect, timeRange } = {}) {
+    const trimmed = String(question || '').trim();
+    const mockReply = () => ({
+      status: 'success',
+      data: {
+        intent: 'analisis_lintang',
+        answer:
+          'Berdasarkan ringkasan ulasan Lintang Bakso, aspek Rasa (82% positif) dan Pelayanan (78% positif) menjadi keunggulan utama, sementara porsi harga dan kapasitas parkir saat jam makan siang perlu diperhatikan.',
+        executiveSummary:
+          'Mayoritas pelanggan memuji kelezatan kuah kaldu dan kecepatan penyajian staf. Keluhan minor berpusat pada antrean saat akhir pekan.',
+        actionableRecommendations: [
+          'Pertahankan konsistensi rasa kuah dan tambah varian paket hemat.',
+          'Atur alur antrean kasir pada jam sibuk makan siang (12.00–13.30).',
+          'Tambahkan penunjuk area parkir agar pelanggan baru lebih nyaman.',
+        ],
+        evidence: [
+          {
+            usaha: 'Lintang Bakso',
+            ulasan: 'Bakso uratnya empuk, kuahnya gurih banget dan pelayanan cepat.',
+            sentimen: 'positive',
+            aspek: ['rasa', 'pelayanan'],
+          },
+        ],
+        cached: false,
+      },
+    });
+
+    if (isMockMode) {
+      await new Promise((r) => setTimeout(r, 600));
+      return mockReply();
+    }
+
+    try {
+      const res = await api.post('/ai/chat', {
+        question: trimmed,
+        ...(aspect ? { aspect } : {}),
+        ...(timeRange ? { timeRange } : {}),
+      });
+      return res.data;
+    } catch (err) {
+      if (!err.response) {
+        console.warn('API /ai/chat offline, using mock response:', err.message);
+        await new Promise((r) => setTimeout(r, 600));
+        return mockReply();
+      }
+      throw err;
+    }
+  },
 };
 
 export default api;

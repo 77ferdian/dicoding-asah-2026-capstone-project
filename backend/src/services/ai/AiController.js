@@ -11,13 +11,27 @@ async function proxyToFastApi(path, method = 'GET', body = null) {
     headers['X-API-Key'] = FASTAPI_API_KEY;
   }
 
-  const res = await fetch(`${FASTAPI_ML_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${FASTAPI_ML_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (err) {
+    const serviceErr = new Error('Layanan AI (FastAPI) sedang tidak tersedia.');
+    serviceErr.statusCode = 503;
+    throw serviceErr;
+  }
 
-  const data = await res.json();
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+
   if (!res.ok) {
     const err = new Error(data.detail || 'Layanan ML FastAPI gagal merespons.');
     err.statusCode = res.status;
@@ -83,8 +97,40 @@ const postInsights = async (req, res, next) => {
   }
 };
 
+const postChat = async (req, res, next) => {
+  try {
+    const { question, aspect, timeRange } = req.body || {};
+
+    if (typeof question !== 'string' || !question.trim()) {
+      throw new InvariantError('Pertanyaan (question) wajib diisi.');
+    }
+    if (question.trim().length > 1000) {
+      throw new InvariantError('Pertanyaan maksimal 1000 karakter.');
+    }
+    if (aspect && !VALID_ASPECTS.includes(aspect)) {
+      throw new InvariantError(
+        'Aspek harus salah satu dari: rasa, harga, pelayanan, tempat.'
+      );
+    }
+
+    const data = await proxyToFastApi('/chat', 'POST', {
+      question: question.trim(),
+      ...(aspect ? { aspect } : {}),
+      ...(timeRange ? { timeRange } : {}),
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      data,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   postInsights,
+  postChat,
   getMlHealth,
   predictAspect,
   predictSentiment,

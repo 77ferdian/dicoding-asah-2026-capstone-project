@@ -101,24 +101,13 @@ const translations = {
 export const LocaleContext = createContext(null);
 
 export const LocaleProvider = ({ children }) => {
-  const [locale, setLocale] = useState(() => {
-    return localStorage.getItem('locale') || 'id';
-  });
+  const [locale] = useState('id');
 
-  const toggleLocale = () => {
-    setLocale((prev) => {
-      const next = prev === 'id' ? 'en' : 'id';
-      localStorage.setItem('locale', next);
-      return next;
-    });
-  };
-
-  // Mengunci referensi memori dengan useMemo untuk mencegah re-render komponen anak yang tidak perlu
   const value = useMemo(() => {
     return {
       locale,
-      t: translations[locale] || translations.id,
-      toggleLocale,
+      t: translations.id,
+      toggleLocale: () => {},
     };
   }, [locale]);
 

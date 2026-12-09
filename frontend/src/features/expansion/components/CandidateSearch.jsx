@@ -55,13 +55,13 @@ export default function CandidateSearch({ onSelectLocation, candidateCount, maxC
           maxLength={150}
           disabled={isFull}
           aria-label="Cari alamat kandidat lokasi cabang baru"
-          className="w-full pl-9 pr-8 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-400 transition"
+          className="w-full pl-9 pr-8 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-500 disabled:bg-slate-50 dark:disabled:bg-slate-800/50 disabled:text-slate-400 transition"
         />
         {query && (
           <button
             onClick={() => { setQuery(''); setResults([]); }}
             aria-label="Hapus pencarian"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <FiX className="text-sm" />
           </button>
@@ -69,16 +69,16 @@ export default function CandidateSearch({ onSelectLocation, candidateCount, maxC
       </div>
 
       {isFull && (
-        <p className="mt-1.5 text-xs text-amber-600 font-medium">
+        <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
           ⚠️ Maksimal {maxCandidates} kandidat. Hapus salah satu untuk menambah.
         </p>
       )}
 
       {/* Dropdown hasil */}
       {(loading || results.length > 0) && !isFull && (
-        <div className="absolute z-50 mt-1 w-full bg-white rounded-xl border border-slate-200 shadow-lg overflow-hidden">
+        <div className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg overflow-hidden">
           {loading && (
-            <div className="px-4 py-3 text-xs text-slate-500 flex items-center gap-2">
+            <div className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
               <div className="w-3 h-3 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
               Mencari lokasi…
             </div>
@@ -87,10 +87,10 @@ export default function CandidateSearch({ onSelectLocation, candidateCount, maxC
             <button
               key={i}
               onClick={() => handleSelect(r)}
-              className="w-full text-left px-4 py-2.5 hover:bg-indigo-50 text-xs flex items-start gap-2 border-b border-slate-100 last:border-0 transition-colors"
+              className="w-full text-left px-4 py-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-xs flex items-start gap-2 border-b border-slate-100 dark:border-slate-700 last:border-0 transition-colors"
             >
               <FiMapPin className="text-indigo-500 shrink-0 mt-0.5" />
-              <span className="text-slate-700">{r.label}</span>
+              <span className="text-slate-700 dark:text-slate-200">{r.label}</span>
             </button>
           ))}
         </div>
