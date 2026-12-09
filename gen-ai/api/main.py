@@ -2,19 +2,33 @@ import logging
 import os
 import secrets
 from contextlib import asynccontextmanager
+from typing import Annotated, Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from api.schemas import (AspectResponse, BatchIn, ChatIn, ChatResponse,
-                         ErrorResponse, HealthResponse, ReviewIn, SentimentResponse,
-                         SummaryResponse)
+from api.schemas import (
+    AspectResponse,
+    BatchIn,
+    ChatIn,
+    ChatResponse,
+    ErrorResponse,
+    HealthResponse,
+    ReviewIn,
+    SentimentResponse,
+    SummaryResponse,
+)
 from generative.cache import ResponseCache
 from generative.db import filter_kompetitor, filter_lintang, load_dummy_reviews
-from generative.errors import (LLMError, LLMInvalidInputError, LLMNotConfiguredError,
-                               LLMQuotaExceededError, LLMTimeoutError)
+from generative.errors import (
+    LLMError,
+    LLMInvalidInputError,
+    LLMNotConfiguredError,
+    LLMQuotaExceededError,
+    LLMTimeoutError,
+)
 from generative.insight import generate_insight
 from generative.router import DI_LUAR_KONTEKS, classify_intent, infer_aspect
 from src.predict import ModelRegistry
@@ -29,10 +43,13 @@ registry: ModelRegistry | None = None
 async def lifespan(app: FastAPI):
     global registry
     if not os.getenv("API_KEY", "").strip():
-        logger.warning("API_KEY tidak diset; autentikasi X-API-Key dinonaktifkan (mode dev).")
+        logger.warning(
+            "API_KEY tidak diset; autentikasi X-API-Key dinonaktifkan (mode dev)."
+        )
     if not hasattr(app.state, "llm_transport"):
         # provider nyata Gemini (utama)/Groq (cadangan); key dari `.env`.
         from generative.llm import default_transport
+
         app.state.llm_transport = default_transport
     app.state.llm_cache = ResponseCache()
     try:
@@ -47,7 +64,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Bakso Review Analysis API",
     description="Analisis sentimen berbasis aspek (rasa, tempat, harga, pelayanan) "
-                "untuk ulasan pelanggan UMKM bakso.",
+    "untuk ulasan pelanggan UMKM bakso.",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -58,12 +75,16 @@ def verify_api_key(x_api_key: str | None = Header(default=None)):
     if not expected:  # mode dev: tanpa API_KEY di env, auth dimatikan
         return
     if x_api_key is None or not secrets.compare_digest(x_api_key, expected):
-        raise HTTPException(status_code=401, detail="API key tidak valid atau tidak dikirim.")
+        raise HTTPException(
+            status_code=401, detail="API key tidak valid atau tidak dikirim."
+        )
 
 
 def get_registry() -> ModelRegistry:
     if registry is None:
-        raise HTTPException(status_code=503, detail="Model belum siap. Coba lagi sebentar.")
+        raise HTTPException(
+            status_code=503, detail="Model belum siap. Coba lagi sebentar."
+        )
     return registry
 
 
@@ -82,8 +103,10 @@ def overall_label(aspects: dict) -> str:
 # ---- handler error dengan format seragam: {"error": ..., "detail": ...} ----
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, exc: HTTPException):
-    return JSONResponse(status_code=exc.status_code,
-                        content={"error": f"http_{exc.status_code}", "detail": str(exc.detail)})
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": f"http_{exc.status_code}", "detail": str(exc.detail)},
+    )
 
 
 @app.exception_handler(RequestValidationError)
@@ -92,50 +115,80 @@ async def validation_error(request: Request, exc: RequestValidationError):
         f"{'.'.join(str(p) for p in (e['loc'][1:] or e['loc']))}: {e['msg']}"
         for e in exc.errors()
     ]
-    return JSONResponse(status_code=422,
-                        content={"error": "validation_error", "detail": "; ".join(msgs)})
+    return JSONResponse(
+        status_code=422,
+        content={"error": "validation_error", "detail": "; ".join(msgs)},
+    )
 
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, exc: Exception):
     logger.exception("Error tak terduga")
-    return JSONResponse(status_code=500,
-                        content={"error": "internal_error",
-                                 "detail": "Terjadi kesalahan pada server."})
+    return JSONResponse(
+        status_code=500,
+        content={"error": "internal_error", "detail": "Terjadi kesalahan pada server."},
+    )
 
 
-@app.get("/health", response_model=HealthResponse, tags=["system"],
-         responses={503: {"model": HealthResponse}})
+@app.get(
+    "/health",
+    response_model=HealthResponse,
+    tags=["system"],
+    responses={503: {"model": HealthResponse}},
+)
 def health():
     if registry is None:
-        return JSONResponse(status_code=503,
-                            content={"status": "degraded", "models_loaded": []})
+        return JSONResponse(
+            status_code=503, content={"status": "degraded", "models_loaded": []}
+        )
     return {"status": "ok", "models_loaded": registry.loaded_aspects}
 
 
-_errors = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse},
-           503: {"model": ErrorResponse}}
+_errors: dict[int | str, dict[str, Any]] = {
+    401: {"model": ErrorResponse},
+    422: {"model": ErrorResponse},
+    503: {"model": ErrorResponse},
+}
 
 
-@app.post("/predict-aspect", response_model=AspectResponse, tags=["predict"],
-          responses=_errors, dependencies=[Depends(verify_api_key)])
-def predict_aspect(body: ReviewIn, reg: ModelRegistry = Depends(get_registry)):
+@app.post(
+    "/predict-aspect",
+    response_model=AspectResponse,
+    tags=["predict"],
+    responses=_errors,
+    dependencies=[Depends(verify_api_key)],
+)
+def predict_aspect(
+    body: ReviewIn, reg: Annotated[ModelRegistry, Depends(get_registry)]
+):
     """Sentimen per aspek untuk satu ulasan."""
     return reg.analyze(body.text, body.min_confidence)
 
 
-@app.post("/predict-sentiment", response_model=SentimentResponse, tags=["predict"],
-          responses=_errors, dependencies=[Depends(verify_api_key)])
-def predict_sentiment(body: ReviewIn, reg: ModelRegistry = Depends(get_registry)):
+@app.post(
+    "/predict-sentiment",
+    response_model=SentimentResponse,
+    tags=["predict"],
+    responses=_errors,
+    dependencies=[Depends(verify_api_key)],
+)
+def predict_sentiment(
+    body: ReviewIn, reg: Annotated[ModelRegistry, Depends(get_registry)]
+):
     """Sama seperti /predict-aspect, ditambah label keseluruhan (positive/negative/mixed/neutral)."""
     result = reg.analyze(body.text, body.min_confidence)
     result["overall"] = overall_label(result["aspects"])
     return result
 
 
-@app.post("/summarize", response_model=SummaryResponse, tags=["predict"],
-          responses=_errors, dependencies=[Depends(verify_api_key)])
-def summarize(body: BatchIn, reg: ModelRegistry = Depends(get_registry)):
+@app.post(
+    "/summarize",
+    response_model=SummaryResponse,
+    tags=["predict"],
+    responses=_errors,
+    dependencies=[Depends(verify_api_key)],
+)
+def summarize(body: BatchIn, reg: Annotated[ModelRegistry, Depends(get_registry)]):
     """Agregat banyak ulasan per aspek (input statistik untuk fitur generatif)."""
     return reg.summarize(body.texts, body.min_confidence)
 
@@ -149,7 +202,9 @@ _OOC_ANSWER = (
     "itu tidak bisa saya jawab."
 )
 
-_LLM_TIMEOUT_MSG = "Layanan AI sedang sibuk, mohon tunggu sebentar atau coba lagi nanti."
+_LLM_TIMEOUT_MSG = (
+    "Layanan AI sedang sibuk, mohon tunggu sebentar atau coba lagi nanti."
+)
 _LLM_QUOTA_MSG = "Kuota AI habis saat ini, coba lagi nanti."
 
 
@@ -163,23 +218,36 @@ def _evidence_items(reviews, limit: int = 8) -> list[dict]:
         if not text:
             continue
         aspek = [
-            a for a in ("rasa", "harga", "pelayanan", "tempat")
-            if str(review.get(a) or "").strip().lower() in ("positive", "negative", "positif", "negatif")
+            a
+            for a in ("rasa", "harga", "pelayanan", "tempat")
+            if str(review.get(a) or "").strip().lower()
+            in ("positive", "negative", "positif", "negatif")
         ]
         sentimen = str(review.get("sentiment") or "").strip().lower()
         if sentimen not in ("positive", "negative"):
-            sentimen = "positive" if str(review.get("rating") or "0").strip() in ("4", "5") else "negative"
-        items.append({
-            "usaha": review.get("business_name") or review.get("place_name") or "",
-            "ulasan": text,
-            "sentimen": sentimen,
-            "aspek": aspek,
-        })
+            sentimen = (
+                "positive"
+                if str(review.get("rating") or "0").strip() in ("4", "5")
+                else "negative"
+            )
+        items.append(
+            {
+                "usaha": review.get("business_name") or review.get("place_name") or "",
+                "ulasan": text,
+                "sentimen": sentimen,
+                "aspek": aspek,
+            }
+        )
     return items
 
 
-@app.post("/chat", response_model=ChatResponse, tags=["generative"],
-          responses=_errors, dependencies=[Depends(verify_api_key)])
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    tags=["generative"],
+    responses=_errors,
+    dependencies=[Depends(verify_api_key)],
+)
 def chat(body: ChatIn, request: Request):
     """Chatbot Lintang Bakso: 4 intent, bukti ulasan, penanganan error LLM + caching.
 

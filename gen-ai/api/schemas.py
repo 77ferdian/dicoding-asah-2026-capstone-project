@@ -1,14 +1,21 @@
-from typing import Dict, List, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 
 class ReviewIn(BaseModel):
-    text: str = Field(..., min_length=3, max_length=2000,
-                      examples=["Baksonya enak banget tapi tempatnya panas dan pelayanannya lama"])
-    min_confidence: Optional[float] = Field(
-        None, ge=0.0, le=1.0,
-        description="Jika diisi, label positive/negative dengan skor di bawah ambang dilabeli 'uncertain'.")
+    text: str = Field(
+        ...,
+        min_length=3,
+        max_length=2000,
+        examples=["Baksonya enak banget tapi tempatnya panas dan pelayanannya lama"],
+    )
+    min_confidence: float | None = Field(
+        None,
+        ge=0.0,
+        le=1.0,
+        description="Jika diisi, label positive/negative dengan skor di bawah ambang dilabeli 'uncertain'.",
+    )
 
     @field_validator("text", mode="before")
     @classmethod
@@ -22,8 +29,8 @@ class ReviewIn(BaseModel):
 
 
 class BatchIn(BaseModel):
-    texts: List[str] = Field(..., min_length=1, max_length=500)
-    min_confidence: Optional[float] = Field(None, ge=0.0, le=1.0)
+    texts: list[str] = Field(..., min_length=1, max_length=500)
+    min_confidence: float | None = Field(None, ge=0.0, le=1.0)
 
     @field_validator("texts")
     @classmethod
@@ -42,15 +49,17 @@ class BatchIn(BaseModel):
 
 
 class AspectResult(BaseModel):
-    label: str = Field(..., description="negative | not_mentioned | positive | uncertain")
+    label: str = Field(
+        ..., description="negative | not_mentioned | positive | uncertain"
+    )
     confidence: float
-    scores: Dict[str, float]
+    scores: dict[str, float]
 
 
 class AspectResponse(BaseModel):
     text: str
     clean_text: str
-    aspects: Dict[str, AspectResult]
+    aspects: dict[str, AspectResult]
 
 
 class SentimentResponse(AspectResponse):
@@ -62,36 +71,49 @@ class AspectSummary(BaseModel):
     negative: int
     not_mentioned: int
     uncertain: int
-    positive_share: Optional[float]
+    positive_share: float | None
 
 
 class SummaryResponse(BaseModel):
     total_reviews: int
-    aspects: Dict[str, AspectSummary]
+    aspects: dict[str, AspectSummary]
 
 
 class HealthResponse(BaseModel):
     status: str
-    models_loaded: List[str]
+    models_loaded: list[str]
 
 
 class ErrorResponse(BaseModel):
     error: str
-    detail: Optional[str] = None
+    detail: str | None = None
 
 
 # -------------------- Generative chat (Task 4) --------------------
 
 AspectName = Literal["rasa", "harga", "pelayanan", "tempat"]
 
-CHAT_INTENTS = ("tanya_sentimen", "minta_saran_bisnis", "analisis_kompetitor", "di_luar_konteks")
+CHAT_INTENTS = (
+    "tanya_sentimen",
+    "minta_saran_bisnis",
+    "analisis_kompetitor",
+    "di_luar_konteks",
+)
 
 
 class ChatIn(BaseModel):
-    question: str = Field(..., min_length=3, max_length=2000,
-                          examples=["Bagaimana sentimen pelanggan soal harga?"])
-    aspect: Optional[AspectName] = Field(None, description="Aspek: rasa/harga/pelayanan/tempat")
-    timeRange: Optional[str] = Field(None, description="Rentang waktu, contoh: last_month/last_week/all")
+    question: str = Field(
+        ...,
+        min_length=3,
+        max_length=2000,
+        examples=["Bagaimana sentimen pelanggan soal harga?"],
+    )
+    aspect: AspectName | None = Field(
+        None, description="Aspek: rasa/harga/pelayanan/tempat"
+    )
+    timeRange: str | None = Field(
+        None, description="Rentang waktu, contoh: last_month/last_week/all"
+    )
 
     @field_validator("question", mode="before")
     @classmethod
@@ -105,10 +127,13 @@ class ChatIn(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    intent: str = Field(..., description="tanya_sentimen | minta_saran_bisnis | analisis_kompetitor | di_luar_konteks")
+    intent: str = Field(
+        ...,
+        description="tanya_sentimen | minta_saran_bisnis | analisis_kompetitor | di_luar_konteks",
+    )
     answer: str
-    evidence: List[Dict] = Field(default_factory=list)
+    evidence: list[dict] = Field(default_factory=list)
     cached: bool = False
-    executiveSummary: Optional[str] = None
-    actionableRecommendations: List[str] = Field(default_factory=list)
-    statistik: Optional[Dict] = None
+    executiveSummary: str | None = None
+    actionableRecommendations: list[str] = Field(default_factory=list)
+    statistik: dict | None = None

@@ -1,4 +1,5 @@
 """Memuat model hasil ekspor notebook dan menyediakan analyze() / summarize()."""
+
 import json
 from collections import Counter
 from pathlib import Path
@@ -16,8 +17,12 @@ ASPECTS = ["rasa", "tempat", "harga", "pelayanan"]
 class ModelRegistry:
     def __init__(self, models_dir: Path = MODELS_DIR):
         self.models_dir = Path(models_dir)
-        self.meta = json.loads((self.models_dir / "model_meta.json").read_text(encoding="utf-8"))
-        self.preprocessor = TextPreprocessor.from_file(self.models_dir / "preprocess_config.json")
+        self.meta = json.loads(
+            (self.models_dir / "model_meta.json").read_text(encoding="utf-8")
+        )
+        self.preprocessor = TextPreprocessor.from_file(
+            self.models_dir / "preprocess_config.json"
+        )
         self.models = {}
         self.classes = {}
         for aspect in ASPECTS:
@@ -26,7 +31,10 @@ class ModelRegistry:
             entry = info["models"][name]
             model = joblib.load(self.models_dir / entry["file"])
             classes = entry["classes"]
-            if hasattr(model, "classes_") and [str(c) for c in model.classes_] != classes:
+            if (
+                hasattr(model, "classes_")
+                and [str(c) for c in model.classes_] != classes
+            ):
                 raise ValueError(
                     f"Kelas model '{aspect}' ({list(model.classes_)}) "
                     f"tidak cocok dengan metadata ({classes})."
@@ -62,8 +70,11 @@ class ModelRegistry:
                 classes = self.classes[aspect]
                 label = classes[best]
                 confidence = float(proba[best])
-                if (min_confidence is not None and label != "not_mentioned"
-                        and confidence < min_confidence):
+                if (
+                    min_confidence is not None
+                    and label != "not_mentioned"
+                    and confidence < min_confidence
+                ):
                     label = "uncertain"
                 item["aspects"][aspect] = {
                     "label": label,
