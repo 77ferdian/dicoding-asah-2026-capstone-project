@@ -27,12 +27,19 @@ def test_few_shot_minimal_dua_contoh():
     for intent in ("tanya_sentimen", "minta_saran_bisnis", "analisis_kompetitor"):
         prompt = render(intent, {})
         # hitung penanda contoh few-shot
-        assert prompt.count("Contoh") >= 2 or prompt.count("CONTOH") >= 2 or prompt.count("contoh") >= 2
+        assert (
+            prompt.count("Contoh") >= 2
+            or prompt.count("CONTOH") >= 2
+            or prompt.count("contoh") >= 2
+        )
 
 
 def test_few_shot_gaya_pemilik_santai():
     prompt = render("tanya_sentimen", {})
-    assert any(k in prompt.lower() for k in ("gimana", "gimana tren", "apa yang", "kasih", "bagaimana", "gmn"))
+    assert any(
+        k in prompt.lower()
+        for k in ("gimana", "gimana tren", "apa yang", "kasih", "bagaimana", "gmn")
+    )
 
 
 def test_render_mengisi_konteks():

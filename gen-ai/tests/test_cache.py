@@ -1,4 +1,5 @@
 """Pengujian caching respons AI."""
+
 import json
 
 from generative.cache import DEFAULT_TTL_SECONDS, ResponseCache
@@ -41,15 +42,37 @@ def test_generate_insight_cache_hit_tanpa_llm_ulang():
 
     def transport(req):
         calls["n"] += 1
-        return json.dumps({"executiveSummary": "ringkasan", "actionableRecommendations": ["saran"]})
+        return json.dumps(
+            {"executiveSummary": "ringkasan", "actionableRecommendations": ["saran"]}
+        )
 
-    reviews = [{"business_name": "Lintang Bakso", "sentiment": "positive", "rating": 5,
-                "review": "enak", "rasa": "positive", "harga": None, "pelayanan": None, "tempat": None}]
+    reviews = [
+        {
+            "business_name": "Lintang Bakso",
+            "sentiment": "positive",
+            "rating": 5,
+            "review": "enak",
+            "rasa": "positive",
+            "harga": None,
+            "pelayanan": None,
+            "tempat": None,
+        }
+    ]
 
-    first = generate_insight(intent=IN_TANYA_SENTIMEN, question="gimana rasa?", reviews=reviews,
-                             transport=transport, cache=cache)
-    second = generate_insight(intent=IN_TANYA_SENTIMEN, question="gimana rasa?", reviews=reviews,
-                              transport=transport, cache=cache)
+    first = generate_insight(
+        intent=IN_TANYA_SENTIMEN,
+        question="gimana rasa?",
+        reviews=reviews,
+        transport=transport,
+        cache=cache,
+    )
+    second = generate_insight(
+        intent=IN_TANYA_SENTIMEN,
+        question="gimana rasa?",
+        reviews=reviews,
+        transport=transport,
+        cache=cache,
+    )
     assert first["cached"] is False
     assert second["cached"] is True
     assert second["executiveSummary"] == "ringkasan"

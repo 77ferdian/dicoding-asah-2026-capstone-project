@@ -1,4 +1,5 @@
 """Pengujian klien LLM memakai transport default provider nyata (tanpa jaringan)."""
+
 from generative import llm as llm_mod
 from generative.llm import LLMClient
 
@@ -29,3 +30,23 @@ def test_tanpa_api_key_tetap_gagal_jelas(monkeypatch):
         assert "API key" in str(exc)
     else:
         raise AssertionError("harus melempar error")
+
+
+def test_api_key_salah_dipetakan_llm_not_configured():
+    from generative.errors import LLMNotConfiguredError
+    from generative.providers import _map_provider_error
+
+    class ClientError(Exception):
+        pass
+
+    err = _map_provider_error(
+        ClientError("API key not valid. API_KEY_INVALID"), provider="gemini"
+    )
+    assert isinstance(err, LLMNotConfiguredError)
+    assert "tidak valid" in str(err)
+
+    err2 = _map_provider_error(
+        ClientError("Unauthorized: Invalid API Key"), provider="groq"
+    )
+    assert isinstance(err2, LLMNotConfiguredError)
+    assert "tidak valid" in str(err2)

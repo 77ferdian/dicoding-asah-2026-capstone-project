@@ -2,20 +2,21 @@
 
 Klien diuji dengan `transport` tiruan supaya tidak butuh API key asli/ jaringan.
 """
+
 import time
 
 import pytest
 
-from generative.llm import LLMClient
 from generative.errors import (
     LLMError,
     LLMInvalidInputError,
     LLMQuotaExceededError,
     LLMTimeoutError,
 )
-
+from generative.llm import LLMClient
 
 # ---------- konfigurasi provider dari environment ----------
+
 
 def test_provider_gemini_dipilih_jika_gemini_api_key_ada(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "kunci-gemini")
@@ -56,6 +57,7 @@ def test_timeout_dari_env_llm_timeout(monkeypatch):
 
 # ---------- validasi input ----------
 
+
 def test_input_kosong_ditolak():
     client = LLMClient(api_key="x", transport=lambda req: "ok")
     with pytest.raises(LLMInvalidInputError):
@@ -89,6 +91,7 @@ def test_prompt_valid_dikembalikan_oleh_transport():
 
 
 # ---------- penanganan error ----------
+
 
 def test_timeout_transport_dibungkus_llm_timeout_error():
     def transport(req):

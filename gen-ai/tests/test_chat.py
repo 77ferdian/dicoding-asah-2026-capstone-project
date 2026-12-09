@@ -2,6 +2,7 @@
 
 LLM di-mock lewat `app.state.llm_transport`. Tidak butuh API key asli/ jaringan.
 """
+
 import json
 
 import pytest
@@ -9,16 +10,22 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 from generative.errors import LLMTimeoutError
-from generative.prompts import IN_ANALISIS_KOMPETITOR, IN_MINTA_SARAN_BISNIS, IN_TANYA_SENTIMEN
+from generative.prompts import (
+    IN_ANALISIS_KOMPETITOR,
+    IN_MINTA_SARAN_BISNIS,
+    IN_TANYA_SENTIMEN,
+)
 
 DI_LUAR_KONTEKS = "di_luar_konteks"
 
 
 def _transport_ok(req):
-    return json.dumps({
-        "executiveSummary": "Ringkasan dummy.",
-        "actionableRecommendations": ["Saran dummy."],
-    })
+    return json.dumps(
+        {
+            "executiveSummary": "Ringkasan dummy.",
+            "actionableRecommendations": ["Saran dummy."],
+        }
+    )
 
 
 @pytest.fixture
@@ -32,7 +39,9 @@ def client(monkeypatch):
 
 def test_chat_4_intent_known(client):
     # Tanya sentimen
-    r = client.post("/chat", json={"question": "Bagaimana sentimen pelanggan soal harga?"})
+    r = client.post(
+        "/chat", json={"question": "Bagaimana sentimen pelanggan soal harga?"}
+    )
     assert r.status_code == 200
     assert r.json()["intent"] == IN_TANYA_SENTIMEN
     assert r.json()["answer"]
@@ -51,7 +60,10 @@ def test_chat_4_intent_known(client):
 
 
 def test_chat_in_context_response_shape(client):
-    r = client.post("/chat", json={"question": "Apa yang paling sering dikeluhkan tentang pelayanan?"})
+    r = client.post(
+        "/chat",
+        json={"question": "Apa yang paling sering dikeluhkan tentang pelayanan?"},
+    )
     body = r.json()
     assert r.status_code == 200
     assert body["intent"] == IN_TANYA_SENTIMEN
@@ -111,8 +123,11 @@ def test_chat_api_key_auth(client, monkeypatch):
     app.state.llm_transport = _transport_ok
     r_unauth = client.post("/chat", json={"question": "gimana sentimen pelayanan?"})
     assert r_unauth.status_code == 401
-    r_ok = client.post("/chat", json={"question": "gimana sentimen pelayanan?"},
-                       headers={"X-API-Key": "rahasia"})
+    r_ok = client.post(
+        "/chat",
+        json={"question": "gimana sentimen pelayanan?"},
+        headers={"X-API-Key": "rahasia"},
+    )
     assert r_ok.status_code == 200
 
 
