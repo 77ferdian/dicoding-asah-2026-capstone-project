@@ -51,7 +51,7 @@
 
 ## 3. Alur Kerja (Flow)
 
-1. **Claude User** atau klien eksternal mengirim `POST /chat` dengan `question` (wajib) dan opsional `aspect` / `timeRange`.
+1. **User** atau klien eksternal mengirim `POST /chat` dengan `question` (wajib) dan opsional `aspect` / `timeRange`.
 2. **`verify_api_key`** (header `X-API-Key`) mengecek kunci against `API_KEY` di `.env`. Jika `API_KEY` kosong di env, auth dinonaktifkan (mode pengembangan).
 3. **`classify_intent`** menentukan intent dari pertanyaan (`tanya_sentimen`, `minta_saran_bisnis`, `analisis_kompetitor`, `di_luar_konteks`).
 4. **Jika `di_luar_konteks`**: langsung mengembalikan `ChatResponse` dengan `answer=_OOC_ANSWER`, `evidence=[]`, `cached=False`. **Tidak memanggil LLM, embedding, retrieval**.
