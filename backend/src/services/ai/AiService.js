@@ -1,6 +1,7 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const crypto = require('crypto');
 const pool = require('../../utils/dbPool');
+const { cacheService } = require('../cache/CacheService');
+const { generateTextWithGemini } = require('../../utils/geminiClient');
 
 const VALID_ASPECTS = ['rasa', 'harga', 'pelayanan', 'tempat'];
 
@@ -9,8 +10,17 @@ const getCacheKey = (params) =>
 
 async function generateInsights({ aspect = null, timeRange = 'all' }) {
   const cacheKey = getCacheKey({ aspect, timeRange });
+  const redisKey = `ai:insights:${cacheKey}`;
 
-  // 1. Check cache
+  // 0. Check Redis cache first
+  try {
+    const cachedRedis = await cacheService.get(redisKey);
+    return JSON.parse(cachedRedis);
+  } catch {
+    // Redis miss -> cek public.ai_cache
+  }
+
+  // 1. Check PostgreSQL cache
   const cached = await pool.query(
     `SELECT response, created_at, expires_at
      FROM ai_cache
@@ -19,11 +29,13 @@ async function generateInsights({ aspect = null, timeRange = 'all' }) {
   );
   if (cached.rows.length) {
     const row = cached.rows[0];
-    return {
+    const data = {
       ...row.response,
       cachedAt: row.created_at,
       cacheExpires: row.expires_at,
     };
+    await cacheService.set(redisKey, JSON.stringify(data), 3600);
+    return data;
   }
 
   // 2. Retrieve review context (RAG)
@@ -84,12 +96,7 @@ Gunakan Bahasa Indonesia. Fokus pada insight bisnis yang konkret.
   // 4. Call Gemini API
   let parsedResponse;
   try {
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({
-      model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
-    });
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
+    const text = await generateTextWithGemini(prompt);
 
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -97,8 +104,8 @@ Gunakan Bahasa Indonesia. Fokus pada insight bisnis yang konkret.
     }
     parsedResponse = JSON.parse(jsonMatch[0]);
   } catch (err) {
-    const serviceError = new Error('Layanan AI sedang tidak tersedia. Coba lagi nanti.');
-    serviceError.statusCode = 503;
+    const serviceError = new Error(err.message || 'Layanan AI sedang tidak tersedia. Coba lagi nanti.');
+    serviceError.statusCode = err.statusCode || 503;
     throw serviceError;
   }
 
@@ -116,11 +123,13 @@ Gunakan Bahasa Indonesia. Fokus pada insight bisnis yang konkret.
 
   const { created_at: cachedAt, expires_at: cacheExpires } = cacheResult.rows[0];
 
-  return {
+  const finalPayload = {
     ...parsedResponse,
     cachedAt,
     cacheExpires,
   };
+  await cacheService.set(redisKey, JSON.stringify(finalPayload), 3600);
+  return finalPayload;
 }
 
 module.exports = { generateInsights };

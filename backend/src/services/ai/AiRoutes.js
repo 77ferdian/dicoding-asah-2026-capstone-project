@@ -4,6 +4,7 @@ const { createRateLimiter } = require('../../middlewares/rateLimiter');
 const {
   postInsights,
   postChat,
+  getChatHistory,
   getMlHealth,
   predictAspect,
   predictSentiment,
@@ -21,6 +22,7 @@ const aiRateLimiter = createRateLimiter({
 router.get('/ml-health', getMlHealth);
 router.post('/insights', authMiddleware, aiRateLimiter, postInsights);
 router.post('/chat', authMiddleware, aiRateLimiter, postChat);
+router.get('/chat/history', authMiddleware, getChatHistory);
 router.post('/predict-aspect', authMiddleware, predictAspect);
 router.post('/predict-sentiment', authMiddleware, predictSentiment);
 router.post('/summarize', authMiddleware, summarizeReviews);

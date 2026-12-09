@@ -12,7 +12,7 @@ const getMapData = async (req, res, next) => {
 
 const listCandidates = async (req, res, next) => {
   try {
-    const data = ExpansionService.listCandidates();
+    const data = await ExpansionService.listCandidates(req.userId);
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
     return next(err);
@@ -21,7 +21,7 @@ const listCandidates = async (req, res, next) => {
 
 const addCandidate = async (req, res, next) => {
   try {
-    const { label, lat, lng } = req.body || {};
+    const { label, lat, lng, placeId } = req.body || {};
     if (typeof label !== 'string' || !label.trim()) {
       throw new InvariantError('label wajib diisi.');
     }
@@ -38,10 +38,12 @@ const addCandidate = async (req, res, next) => {
       throw new InvariantError('lng harus berupa angka valid antara -180 dan 180.');
     }
 
-    const data = ExpansionService.addCandidate({
+    const data = await ExpansionService.addCandidate({
+      userId: req.userId,
       label: label.trim(),
       lat: numLat,
       lng: numLng,
+      placeId: placeId || null,
     });
     return res.status(201).json({ status: 'success', data });
   } catch (err) {
@@ -51,7 +53,7 @@ const addCandidate = async (req, res, next) => {
 
 const deleteCandidate = async (req, res, next) => {
   try {
-    ExpansionService.deleteCandidate(req.params.id);
+    await ExpansionService.deleteCandidate(req.params.id, req.userId);
     return res.status(200).json({ status: 'success', message: 'Kandidat dihapus.' });
   } catch (err) {
     return next(err);
@@ -68,6 +70,7 @@ const analyzeCandidate = async (req, res, next) => {
       }
     }
     const data = await ExpansionService.analyzeCandidate(req.params.id, {
+      userId: req.userId,
       radius: radius !== undefined ? Number(radius) : 1000,
       weights: weights || null,
       supportingFactors: Array.isArray(supportingFactors) ? supportingFactors : [],
@@ -85,7 +88,10 @@ const compareCandidates = async (req, res, next) => {
       throw new InvariantError('Maksimal 5 kandidat yang dapat dibandingkan sekaligus.');
     }
     const radius = req.query.radius !== undefined ? Number(req.query.radius) : 1000;
-    const data = await ExpansionService.compareCandidates(ids, { radius });
+    const data = await ExpansionService.compareCandidates(ids, {
+      userId: req.userId,
+      radius,
+    });
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
     return next(err);
@@ -94,7 +100,10 @@ const compareCandidates = async (req, res, next) => {
 
 const generateInsight = async (req, res, next) => {
   try {
-    const data = await ExpansionService.generateInsight(req.params.id, req.body || {});
+    const data = await ExpansionService.generateInsight(req.params.id, {
+      ...(req.body || {}),
+      userId: req.userId,
+    });
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
     return next(err);
