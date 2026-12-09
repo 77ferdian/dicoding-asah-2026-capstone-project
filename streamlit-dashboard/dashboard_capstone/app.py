@@ -19,6 +19,7 @@ st.set_page_config(page_title="Dashboard Kepuasan Pelanggan Bakso Lintang", layo
 ui.inject_css()
 
 PKG_DIR = Path(__file__).parent / "package"
+LOGO_PATH = Path(__file__).parent / "assets" / "lintang-bakso.jpg"
 TITLE = "Pemetaan Kepuasan Pelanggan dan Daya Saing Bakso Lintang"
 MAIN = D.MAIN_BUSINESS
 

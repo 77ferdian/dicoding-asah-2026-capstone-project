@@ -51,9 +51,11 @@ export default function LoginPage() {
 
           {/* Brand Header */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white text-3xl mx-auto mb-4 shadow-lg shadow-orange-500/30">
-              🍜
-            </div>
+            <img
+              src="/lintang-bakso.jpg"
+              alt="Logo Lintang Bakso"
+              className="w-16 h-16 rounded-2xl object-cover mx-auto mb-4 shadow-lg shadow-orange-500/30"
+            />
             <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Lintang Bakso</h2>
             <p className="text-xs font-semibold text-orange-600 dark:text-orange-400 uppercase tracking-wider mt-1">
               Customer Intelligence Platform

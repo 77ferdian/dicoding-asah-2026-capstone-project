@@ -37,9 +37,11 @@ export default function Navbar({ onToggleChat, chatOpen }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-orange-500/20">
-            🍜
-          </div>
+          <img
+            src="/lintang-bakso.jpg"
+            alt="Logo Lintang Bakso"
+            className="w-10 h-10 rounded-xl object-cover shadow-md shadow-orange-500/20"
+          />
           <div>
             <h1 className="text-base font-bold text-slate-900 dark:text-white leading-tight">Lintang Bakso</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block font-medium">
