@@ -85,7 +85,9 @@ Gunakan Bahasa Indonesia. Fokus pada insight bisnis yang konkret.
   let parsedResponse;
   try {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    const model = genAI.getGenerativeModel({
+      model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+    });
     const result = await model.generateContent(prompt);
     const text = result.response.text();
 
