@@ -1,0 +1,115 @@
+﻿dataset,column_name,data_type,non_null_count,null_count,description,definition_status
+historical_reviews.csv,placeId,object,13973,0,Identitas lokasi bisnis dari sumber Google Maps.,DEFINED
+historical_reviews.csv,reviewId,object,13973,0,Identitas unik ulasan dari sumber Google Maps.,DEFINED
+historical_reviews.csv,business_title,object,13973,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+historical_reviews.csv,review_text,object,7127,6846,Teks ulasan pelanggan yang tersedia pada dataset historis dashboard. Nilai kosong menunjukkan review tidak memiliki teks yang dapat dianalisis.,SEMANTICALLY_REVIEWED
+historical_reviews.csv,text_status,object,13973,0,"Status ketersediaan teks ulasan. HAS_TEXT berarti review memiliki teks, sedangkan NO_TEXT berarti review tidak memiliki teks.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,review_date,object,13973,0,Tanggal dan waktu ulasan.,DEFINED
+historical_reviews.csv,review_year,int64,13973,0,Tahun kalender ulasan.,DEFINED
+historical_reviews.csv,review_month,int64,13973,0,Bulan kalender ulasan.,DEFINED
+historical_reviews.csv,review_day,int64,13973,0,Tanggal kalender ulasan berdasarkan review_date.,DEFINED
+historical_reviews.csv,review_month_name,object,13973,0,"Nama bulan kalender berdasarkan tanggal review, ditampilkan dalam bahasa Inggris.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,stars,int64,13973,0,Rating bintang yang diberikan penulis ulasan. Bukan label sentimen model.,DEFINED
+historical_reviews.csv,scrapedAt,object,13973,0,Timestamp waktu pengambilan data review melalui proses scraping. Nilai sumber menggunakan format ISO 8601 UTC dan berbeda dari tanggal review.,SEMANTICALLY_REVIEWED
+historical_reviews.csv,has_text,bool,13973,0,Penanda apakah ulasan memiliki teks.,DEFINED
+historical_reviews.csv,has_absa,bool,13973,0,Penanda apakah ulasan termasuk dalam dataset hasil analisis ABSA.,DEFINED
+historical_reviews.csv,absa_mentioned_harga,object,1289,12684,"Indikator apakah aspek Harga disebut dalam review yang masuk analisis ABSA. True berarti disebut, False berarti tidak disebut, dan null berarti review tidak memiliki hasil ABSA.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_mentioned_pelayanan,object,1289,12684,"Indikator apakah aspek Pelayanan disebut dalam review yang masuk analisis ABSA. True berarti disebut, False berarti tidak disebut, dan null berarti review tidak memiliki hasil ABSA.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_mentioned_rasa,object,1289,12684,"Indikator apakah aspek Rasa disebut dalam review yang masuk analisis ABSA. True berarti disebut, False berarti tidak disebut, dan null berarti review tidak memiliki hasil ABSA.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_mentioned_tempat,object,1289,12684,"Indikator apakah aspek Tempat disebut dalam review yang masuk analisis ABSA. True berarti disebut, False berarti tidak disebut, dan null berarti review tidak memiliki hasil ABSA.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_pseudo_label_status_harga,object,1289,12684,"Status proses klasifikasi pseudo-label untuk aspek Harga. Mencakup PSEUDO_LABELED, NOT_MENTIONED, serta status UNCLASSIFIED sesuai kondisi hasil model.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_pseudo_label_status_pelayanan,object,1289,12684,"Status proses klasifikasi pseudo-label untuk aspek Pelayanan. Mencakup PSEUDO_LABELED, NOT_MENTIONED, serta status UNCLASSIFIED sesuai kondisi hasil model.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_pseudo_label_status_rasa,object,1289,12684,"Status proses klasifikasi pseudo-label untuk aspek Rasa. Mencakup PSEUDO_LABELED, NOT_MENTIONED, serta status UNCLASSIFIED sesuai kondisi hasil model.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_pseudo_label_status_tempat,object,1289,12684,"Status proses klasifikasi pseudo-label untuk aspek Tempat. Mencakup PSEUDO_LABELED, NOT_MENTIONED, serta status UNCLASSIFIED sesuai kondisi hasil model.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_sentiment_harga,object,215,13758,"Hasil sentimen aspek Harga yang berhasil ditetapkan oleh proses pseudo-labeling, berupa POSITIVE atau NEGATIVE. Null berarti sentimen tidak berhasil ditetapkan atau tidak tersedia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_sentiment_pelayanan,object,263,13710,"Hasil sentimen aspek Pelayanan yang berhasil ditetapkan oleh proses pseudo-labeling, berupa POSITIVE atau NEGATIVE. Null berarti sentimen tidak berhasil ditetapkan atau tidak tersedia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_sentiment_rasa,object,781,13192,"Hasil sentimen aspek Rasa yang berhasil ditetapkan oleh proses pseudo-labeling, berupa POSITIVE atau NEGATIVE. Null berarti sentimen tidak berhasil ditetapkan atau tidak tersedia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_sentiment_tempat,object,344,13629,"Hasil sentimen aspek Tempat yang berhasil ditetapkan oleh proses pseudo-labeling, berupa POSITIVE atau NEGATIVE. Null berarti sentimen tidak berhasil ditetapkan atau tidak tersedia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_teacher_confidence_harga,float64,263,13710,"Skor confidence teacher model untuk aspek Harga, jika tersedia. Skor ini menunjukkan tingkat keyakinan model dan bukan ukuran akurasi terhadap label manusia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_teacher_confidence_pelayanan,float64,277,13696,"Skor confidence teacher model untuk aspek Pelayanan, jika tersedia. Skor ini menunjukkan tingkat keyakinan model dan bukan ukuran akurasi terhadap label manusia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_teacher_confidence_rasa,float64,862,13111,"Skor confidence teacher model untuk aspek Rasa, jika tersedia. Skor ini menunjukkan tingkat keyakinan model dan bukan ukuran akurasi terhadap label manusia.",SEMANTICALLY_REVIEWED
+historical_reviews.csv,absa_teacher_confidence_tempat,float64,392,13581,"Skor confidence teacher model untuk aspek Tempat, jika tersedia. Skor ini menunjukkan tingkat keyakinan model dan bukan ukuran akurasi terhadap label manusia.",SEMANTICALLY_REVIEWED
+business_summary.csv,business_title,object,6,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+business_summary.csv,total_reviews,int64,6,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+business_summary.csv,reviews_with_text,int64,6,0,Jumlah ulasan yang memiliki teks.,DEFINED
+business_summary.csv,reviews_without_text,int64,6,0,Jumlah ulasan yang tidak memiliki teks.,DEFINED
+business_summary.csv,reviews_with_absa,int64,6,0,Jumlah review dalam suatu bisnis yang memiliki hasil analisis ABSA. Pada proyek ini analisis ABSA hanya diterapkan pada Bakso Lintang.,SEMANTICALLY_REVIEWED
+business_summary.csv,average_stars,float64,6,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+business_summary.csv,earliest_review,object,6,0,Tanggal ulasan paling awal dalam kelompok bisnis.,DEFINED
+business_summary.csv,latest_review,object,6,0,Tanggal ulasan paling akhir dalam kelompok bisnis.,DEFINED
+yearly_aggregation.csv,business_title,object,44,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+yearly_aggregation.csv,review_year,int64,44,0,Tahun kalender ulasan.,DEFINED
+yearly_aggregation.csv,total_reviews,int64,44,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+yearly_aggregation.csv,reviews_with_text,int64,44,0,Jumlah ulasan yang memiliki teks.,DEFINED
+yearly_aggregation.csv,reviews_without_text,int64,44,0,Jumlah ulasan yang tidak memiliki teks.,DEFINED
+yearly_aggregation.csv,reviews_with_absa,int64,44,0,Jumlah review yang memiliki hasil ABSA pada bisnis dan tahun terkait. Nilai nol atau tidak adanya hasil menunjukkan tidak ada review ABSA pada kelompok tersebut.,SEMANTICALLY_REVIEWED
+yearly_aggregation.csv,average_stars,float64,44,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+monthly_aggregation.csv,business_title,object,490,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+monthly_aggregation.csv,review_year,int64,490,0,Tahun kalender ulasan.,DEFINED
+monthly_aggregation.csv,review_month,int64,490,0,Bulan kalender ulasan.,DEFINED
+monthly_aggregation.csv,year_month,object,490,0,Kunci periode tahun dan bulan dalam format YYYY-MM untuk pengelompokan agregasi bulanan.,SEMANTICALLY_REVIEWED
+monthly_aggregation.csv,total_reviews,int64,490,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+monthly_aggregation.csv,reviews_with_text,int64,490,0,Jumlah ulasan yang memiliki teks.,DEFINED
+monthly_aggregation.csv,reviews_without_text,int64,490,0,Jumlah ulasan yang tidak memiliki teks.,DEFINED
+monthly_aggregation.csv,reviews_with_absa,int64,490,0,Jumlah review yang memiliki hasil ABSA pada bisnis dan bulan terkait.,SEMANTICALLY_REVIEWED
+monthly_aggregation.csv,average_stars,float64,490,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+daily_aggregation.csv,business_title,object,7034,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+daily_aggregation.csv,review_year,int64,7034,0,Tahun kalender ulasan.,DEFINED
+daily_aggregation.csv,review_month,int64,7034,0,Bulan kalender ulasan.,DEFINED
+daily_aggregation.csv,review_day,int64,7034,0,Tanggal kalender ulasan berdasarkan review_date.,DEFINED
+daily_aggregation.csv,year_month,object,7034,0,Kunci periode tahun dan bulan dalam format YYYY-MM yang diturunkan dari tanggal review.,SEMANTICALLY_REVIEWED
+daily_aggregation.csv,review_date_key,object,7034,0,Kunci tanggal kalender dalam format YYYY-MM-DD untuk pengelompokan agregasi harian.,SEMANTICALLY_REVIEWED
+daily_aggregation.csv,total_reviews,int64,7034,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+daily_aggregation.csv,reviews_with_text,int64,7034,0,Jumlah ulasan yang memiliki teks.,DEFINED
+daily_aggregation.csv,reviews_without_text,int64,7034,0,Jumlah ulasan yang tidak memiliki teks.,DEFINED
+daily_aggregation.csv,reviews_with_absa,int64,7034,0,Jumlah review yang memiliki hasil ABSA pada bisnis dan tanggal terkait.,SEMANTICALLY_REVIEWED
+daily_aggregation.csv,average_stars,float64,7034,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+aspect_summary.csv,aspect,object,4,0,"Aspek yang dianalisis: rasa, harga, pelayanan, atau tempat.",DEFINED
+aspect_summary.csv,total_reviews,int64,4,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+aspect_summary.csv,mentioned_reviews,int64,4,0,Jumlah hasil ABSA pada aspek terkait yang terdeteksi disebutkan dalam ulasan.,DEFINED
+aspect_summary.csv,not_mentioned_reviews,int64,4,0,Jumlah hasil ABSA pada aspek terkait yang dinyatakan tidak disebutkan.,DEFINED
+aspect_summary.csv,positive_reviews,int64,4,0,Jumlah hasil sentimen positif pada aspek terkait.,DEFINED
+aspect_summary.csv,negative_reviews,int64,4,0,Jumlah hasil sentimen negatif pada aspek terkait.,DEFINED
+aspect_summary.csv,unclassified_reviews,int64,4,0,Jumlah hasil yang tidak memperoleh label positif atau negatif.,DEFINED
+aspect_summary.csv,average_teacher_confidence,float64,4,0,Rata-rata confidence teacher model pada data yang memiliki nilai confidence.,DEFINED
+yearly_sentiment.csv,review_year,int64,35,0,Tahun kalender ulasan.,DEFINED
+yearly_sentiment.csv,aspect,object,35,0,"Aspek yang dianalisis: rasa, harga, pelayanan, atau tempat.",DEFINED
+yearly_sentiment.csv,mentioned_reviews,int64,35,0,Jumlah hasil ABSA pada aspek terkait yang terdeteksi disebutkan dalam ulasan.,DEFINED
+yearly_sentiment.csv,positive_reviews,int64,35,0,Jumlah hasil sentimen positif pada aspek terkait.,DEFINED
+yearly_sentiment.csv,negative_reviews,int64,35,0,Jumlah hasil sentimen negatif pada aspek terkait.,DEFINED
+yearly_sentiment.csv,unclassified_reviews,int64,35,0,Jumlah hasil yang tidak memperoleh label positif atau negatif.,DEFINED
+monthly_sentiment.csv,year_month,object,266,0,Kunci periode tahun dan bulan dalam format YYYY-MM untuk pengelompokan hasil sentimen ABSA bulanan.,SEMANTICALLY_REVIEWED
+monthly_sentiment.csv,aspect,object,266,0,"Aspek yang dianalisis: rasa, harga, pelayanan, atau tempat.",DEFINED
+monthly_sentiment.csv,mentioned_reviews,int64,266,0,Jumlah hasil ABSA pada aspek terkait yang terdeteksi disebutkan dalam ulasan.,DEFINED
+monthly_sentiment.csv,positive_reviews,int64,266,0,Jumlah hasil sentimen positif pada aspek terkait.,DEFINED
+monthly_sentiment.csv,negative_reviews,int64,266,0,Jumlah hasil sentimen negatif pada aspek terkait.,DEFINED
+monthly_sentiment.csv,unclassified_reviews,int64,266,0,Jumlah hasil yang tidak memperoleh label positif atau negatif.,DEFINED
+classification_status.csv,aspect,object,20,0,"Aspek yang dianalisis: rasa, harga, pelayanan, atau tempat.",DEFINED
+classification_status.csv,classification_status,object,20,0,"Kategori status hasil klasifikasi pseudo-label, yang membedakan label yang diterima, aspek yang tidak disebut, serta hasil yang tidak diklasifikasikan karena kondisi seperti netral, mixed, atau confidence yang tidak memadai.",SEMANTICALLY_REVIEWED
+classification_status.csv,review_count,int64,20,0,Jumlah ulasan dalam kelompok data.,DEFINED
+business_comparison.csv,business_title,object,6,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+business_comparison.csv,total_reviews,int64,6,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+business_comparison.csv,reviews_with_text,int64,6,0,Jumlah ulasan yang memiliki teks.,DEFINED
+business_comparison.csv,average_stars,float64,6,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+business_comparison.csv,earliest_review,object,6,0,Tanggal ulasan paling awal dalam kelompok bisnis.,DEFINED
+business_comparison.csv,latest_review,object,6,0,Tanggal ulasan paling akhir dalam kelompok bisnis.,DEFINED
+business_comparison.csv,active_review_years,int64,6,0,"Jumlah tahun kalender yang memiliki ulasan tercatat, bukan lama operasional bisnis.",DEFINED
+business_comparison.csv,reviews_without_text,int64,6,0,Jumlah ulasan yang tidak memiliki teks.,DEFINED
+business_comparison.csv,business_role,object,6,0,Peran bisnis sebagai bisnis utama atau kompetitor.,DEFINED
+business_comparison.csv,text_coverage_percent,float64,6,0,Persentase ulasan dengan teks dibandingkan total ulasan bisnis.,DEFINED
+yearly_comparison.csv,business_title,object,44,0,Nama bisnis yang terkait dengan ulasan.,DEFINED
+yearly_comparison.csv,review_year,int64,44,0,Tahun kalender ulasan.,DEFINED
+yearly_comparison.csv,total_reviews,int64,44,0,Jumlah seluruh ulasan pada kelompok data terkait.,DEFINED
+yearly_comparison.csv,reviews_with_text,int64,44,0,Jumlah ulasan yang memiliki teks.,DEFINED
+yearly_comparison.csv,average_stars,float64,44,0,Rata-rata rating bintang pada kelompok data terkait.,DEFINED
+yearly_comparison.csv,business_role,object,44,0,Peran bisnis sebagai bisnis utama atau kompetitor.,DEFINED
+daily_sentiment.csv,period,object,2276,0,Tanggal kalender agregasi sentimen dalam format YYYY-MM-DD.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,period_level,object,2276,0,Tingkat agregasi periode. Bernilai day untuk seluruh baris.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,aspect,object,2276,0,"Aspek ABSA yang dianalisis: rasa, harga, pelayanan, atau tempat.",SEMANTICALLY_REVIEWED
+daily_sentiment.csv,total_absa_reviews,int64,2276,0,Jumlah review ABSA Bakso Lintang pada tanggal dan aspek terkait.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,mentioned_reviews,int64,2276,0,Jumlah review ABSA yang menyebutkan aspek terkait.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,not_mentioned_reviews,int64,2276,0,Jumlah review ABSA yang tidak menyebutkan aspek terkait.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,positive_reviews,int64,2276,0,Jumlah hasil sentimen positif pada aspek terkait.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,negative_reviews,int64,2276,0,Jumlah hasil sentimen negatif pada aspek terkait.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,unclassified_reviews,int64,2276,0,Jumlah hasil aspek yang disebutkan tetapi tidak memperoleh label positif atau negatif.,SEMANTICALLY_REVIEWED
+daily_sentiment.csv,average_teacher_confidence,float64,1000,1276,Rata-rata teacher confidence pada hasil ABSA aspek terkait yang memiliki nilai confidence.,SEMANTICALLY_REVIEWED

@@ -1,0 +1,6 @@
+stage,validation,status,checks,passed,failed,evidence_count
+12.11.3B,Dashboard requirements and contract mapping,PASS,,,,8
+12.11.3C,Runtime integration smoke test,PASS,,,,6
+12.11.3D,Filter and empty-state validation,PASS,6.0,6.0,0.0,6
+12.11.3E,ABSA semantic integrity validation,PASS,13.0,13.0,0.0,8
+12.11.3F.2,Corrected final package checksum validation,PASS,5.0,5.0,0.0,7

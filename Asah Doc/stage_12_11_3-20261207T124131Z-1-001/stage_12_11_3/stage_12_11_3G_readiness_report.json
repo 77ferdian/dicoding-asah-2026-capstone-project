@@ -1,0 +1,158 @@
+{
+  "project_id": "A26-CS065",
+  "project_title": "Pemetaan Kepuasan Pelanggan dan Daya Saing Bisnis Bakso Lintang Berdasarkan Ulasan Digital",
+  "stage": "12.11.3G",
+  "report_name": "Full-Stack Handoff Readiness Report",
+  "generated_at_utc": "2026-12-06T23:00:29.722898+00:00",
+  "overall_status": "READY_FOR_FULL_STACK_IMPLEMENTATION",
+  "validation_stages": [
+    {
+      "stage": "12.11.3B",
+      "name": "Dashboard requirements and contract mapping",
+      "status": "PASS",
+      "evidence": [
+        "18 contract functions match 18 API audit functions",
+        "No missing functions in either direction",
+        "5 dashboard pages documented",
+        "6 filters documented",
+        "3 drill-down levels documented",
+        "8 output schema groups documented",
+        "12 semantic rules documented",
+        "6 integration notes documented"
+      ]
+    },
+    {
+      "stage": "12.11.3C",
+      "name": "Runtime integration smoke test",
+      "status": "PASS",
+      "evidence": [
+        "dashboard_data.py imported successfully",
+        "11 dashboard datasets loaded successfully",
+        "All 6 chart functions executed successfully",
+        "Drill-down review detail function executed",
+        "Drill-down sentiment summary function executed",
+        "daily_sentiment.csv exactly matches runtime daily sentiment output"
+      ]
+    },
+    {
+      "stage": "12.11.3D",
+      "name": "Filter and empty-state validation",
+      "status": "PASS",
+      "checks": 6,
+      "passed": 6,
+      "failed": 0,
+      "evidence": [
+        "6 individual filters passed",
+        "5 list-input filters passed",
+        "Combined filters executed",
+        "Unknown business returned empty DataFrame",
+        "Empty KPI returned valid dictionary",
+        "Source DataFrame remained unchanged"
+      ]
+    },
+    {
+      "stage": "12.11.3E",
+      "name": "ABSA semantic integrity validation",
+      "status": "PASS",
+      "checks": 13,
+      "passed": 13,
+      "failed": 0,
+      "evidence": [
+        "ABSA restricted to Bakso Lintang",
+        "No competitor ABSA rows",
+        "Only POSITIVE and NEGATIVE final sentiment classes",
+        "NOT_MENTIONED remains separate from sentiment",
+        "Missing ABSA remains null",
+        "Four aspect-level reconciliations passed",
+        "Business and ABSA denominators remain separate",
+        "Teacher confidence values remain within [0, 1]"
+      ]
+    },
+    {
+      "stage": "12.11.3F.2",
+      "name": "Corrected final package checksum validation",
+      "status": "PASS",
+      "checks": 5,
+      "passed": 5,
+      "failed": 0,
+      "evidence": [
+        "20 manifest artifacts verified",
+        "20 SHA-256 hashes matched",
+        "20 file sizes matched",
+        "ZIP integrity passed",
+        "ZIP contains exactly 21 package members",
+        "ZIP membership matches package folder",
+        "Manifest excluded from its own checksum list"
+      ]
+    }
+  ],
+  "artifact_availability": {
+    "dashboard_module": true,
+    "contract_json": true,
+    "contract_markdown": true,
+    "api_audit": true,
+    "output_schema": true,
+    "consistency_report": true,
+    "final_package_manifest": true,
+    "final_package_zip": true
+  },
+  "handoff_notes": [
+    {
+      "topic": "Data access module",
+      "instruction": "Use stage_12_10/dashboard_data.py as the dashboard data access layer. Load datasets once during application initialization and reuse them."
+    },
+    {
+      "topic": "Final package",
+      "instruction": "Use dashboard_final_package as the final historical dashboard data package. Do not modify source CSV files inside the UI layer."
+    },
+    {
+      "topic": "Daily sentiment",
+      "instruction": "The package contains daily_sentiment.csv, but load_dashboard_data() loads 11 datasets and does not load this additional CSV directly. get_sentiment_by_day() produces 2,276 rows with 10 columns and its output was verified to match daily_sentiment.csv exactly. Use one documented source consistently; do not combine both outputs or double-count them."
+    },
+    {
+      "topic": "ABSA scope",
+      "instruction": "ABSA analysis applies only to Bakso Lintang. Competitor comparisons are descriptive and must not display or imply competitor ABSA results."
+    },
+    {
+      "topic": "Sentiment semantics",
+      "instruction": "Final sentiment classes are POSITIVE and NEGATIVE. Unclassified sentiment must remain separate. NOT_MENTIONED is not negative. Missing ABSA data must not be converted into NOT_MENTIONED."
+    },
+    {
+      "topic": "Denominators",
+      "instruction": "Keep total business reviews and ABSA-eligible reviews separate. Bakso Lintang has 1,800 historical reviews and 1,289 ABSA reviews. Aspect mention counts are not necessarily unique review counts."
+    },
+    {
+      "topic": "Teacher confidence",
+      "instruction": "Teacher confidence is not model accuracy or certainty of correctness. Do not present it as a validated probability of correctness."
+    },
+    {
+      "topic": "Competitor comparison",
+      "instruction": "Competitor metrics are descriptive. Different review periods and text coverage must be considered when interpreting review volume and ratings."
+    },
+    {
+      "topic": "Drill-down",
+      "instruction": "Use only periods returned by the corresponding option functions. Changing year refreshes month options; changing month refreshes day options. Handle empty periods without fabricating observations."
+    },
+    {
+      "topic": "Output schemas",
+      "instruction": "Use returned DataFrame columns as the chart and table schema. Do not assume fixed row counts."
+    },
+    {
+      "topic": "Database and deployment",
+      "instruction": "This readiness validation does not deploy the database, execute migrations, configure production credentials, or deploy the Streamlit application. Those remain subject to the Full-Stack implementation workflow."
+    }
+  ],
+  "package_reference": {
+    "directory": "/content/gdrive_asah/MyDrive/A26-CS065/data/processed/dashboard_preparation/dashboard_final_package",
+    "zip": "/content/gdrive_asah/MyDrive/A26-CS065/data/processed/dashboard_preparation/A26-CS065_DASHBOARD_FINAL_PACKAGE.zip",
+    "module": "/content/gdrive_asah/MyDrive/A26-CS065/data/processed/dashboard_preparation/stage_12_10/dashboard_data.py",
+    "contract": "/content/gdrive_asah/MyDrive/A26-CS065/data/processed/dashboard_preparation/stage_12_10_5/dashboard_interface_contract.json"
+  },
+  "scope_boundary": {
+    "dashboard_data_validation": "COMPLETED",
+    "full_stack_ui_implementation": "NOT_PART_OF_THIS_STAGE",
+    "database_deployment": "NOT_PERFORMED",
+    "production_deployment": "NOT_PERFORMED",
+    "source_package_modified": false
+  }
+}
