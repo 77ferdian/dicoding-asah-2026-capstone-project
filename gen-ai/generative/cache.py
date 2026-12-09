@@ -4,19 +4,22 @@ Kunci cache = hash(intent + parameter + hash statistik) supaya pertanyaan sama
 dengan data sama tidak memanggil LLM ulang, menghemat kuota. TTL default 1 jam
 (sesuai tabel `ai_cache` di rencana DB). Tidak memakai database.
 """
+
 from __future__ import annotations
 
 import hashlib
 import json
 import time
-from typing import Any, Optional
+from typing import Any
 
 DEFAULT_TTL_SECONDS = 3600
 
 
 def _stable_json(value: Any) -> str:
     try:
-        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        return json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
     except (TypeError, ValueError):
         return json.dumps(str(value), ensure_ascii=False)
 
@@ -32,7 +35,7 @@ class ResponseCache:
         self.ttl_seconds = ttl_seconds
         self._store: dict[str, tuple[float, Any]] = {}
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         entry = self._store.get(key)
         if entry is None:
             return None
@@ -42,7 +45,7 @@ class ResponseCache:
             return None
         return value
 
-    def set(self, key: str, value: Any, ttl_seconds: Optional[float] = None) -> None:
+    def set(self, key: str, value: Any, ttl_seconds: float | None = None) -> None:
         ttl = self.ttl_seconds if ttl_seconds is None else ttl_seconds
         self._store[key] = (time.monotonic() + ttl, value)
 
@@ -55,7 +58,7 @@ class ResponseCache:
     @staticmethod
     def make_key(
         intent: str,
-        parameters: Optional[dict] = None,
+        parameters: dict | None = None,
         statistik: Any = None,
         question: str = "",
         business_name: str = "",

@@ -3,15 +3,24 @@
 Bahasa penggunaan contoh mengikuti gaya pemilik/staf santai (campur singkatan),
 output dibuat Bahasa Indonesia yang mudah dipahami pemilik UMKM.
 """
+
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 IN_TANYA_SENTIMEN = "tanya_sentimen"
 IN_MINTA_SARAN_BISNIS = "minta_saran_bisnis"
 IN_ANALISIS_KOMPETITOR = "analisis_kompetitor"
+DI_LUAR_KONTEKS = "di_luar_konteks"
+IN_DI_LUAR_KONTEKS = DI_LUAR_KONTEKS
 
-VALID_INTENTS = (IN_TANYA_SENTIMEN, IN_MINTA_SARAN_BISNIS, IN_ANALISIS_KOMPETITOR)
+VALID_INTENTS = (
+    IN_TANYA_SENTIMEN,
+    IN_MINTA_SARAN_BISNIS,
+    IN_ANALISIS_KOMPETITOR,
+    DI_LUAR_KONTEKS,
+)
 
 
 class _SafeDict(dict):
@@ -179,7 +188,7 @@ DEFAULT_CONTEXT = {
 }
 
 
-def render(intent: str, context: Optional[Mapping[str, Any]]) -> str:
+def render(intent: str, context: Mapping[str, Any] | None) -> str:
     """Render template untuk `intent` dengan `context`.
 
     `context` boleh kosong. Kunci tidak dikenal dibiarkan apa adanya supaya
@@ -196,7 +205,9 @@ def render(intent: str, context: Optional[Mapping[str, Any]]) -> str:
                 merged[key] = str(value)
     # base_rules dirender dulu dengan konteks dasar (khususnya business_name)
     safe = _SafeDict(merged)
-    base_rules = _BASE_RULES.format_map(_SafeDict({"business_name": merged.get("business_name", "Lintang Bakso")}))
+    base_rules = _BASE_RULES.format_map(
+        _SafeDict({"business_name": merged.get("business_name", "Lintang Bakso")})
+    )
     safe["base_rules"] = base_rules
     template = _TEMPLATES[intent]
     return template.format_map(safe)
