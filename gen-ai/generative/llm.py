@@ -283,6 +283,13 @@ class LLMClient:
 
         Melempar LLMError subclass, bukan exception provider mentah.
         """
+        import time as _time
+
+        from generative.metrics import get_metrics_registry
+
+        metrics = get_metrics_registry()
+        metrics.increment("llm_calls_total")
+        start = _time.perf_counter()
         self.fallback_attempted = False
         self.fallback_used = False
         self.fallback_provider = None
@@ -304,7 +311,11 @@ class LLMClient:
             model=self.model,
             timeout=self.timeout,
         )
-        return self._call_transport(transport, req)
+        try:
+            return self._call_transport(transport, req)
+        finally:
+            elapsed = _time.perf_counter() - start
+            metrics.observe_latency("llm_latency_seconds", elapsed)
 
     def _call_transport(self, transport: LLMTransport, req: LLMRequest) -> str:
         """Panggil Gemini/Groq; fallback otomatis hanya Gemini kuota -> Groq kuota..."""

@@ -16,6 +16,7 @@ import os
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -67,6 +68,42 @@ def _scalar_metadata(
         else:
             cleaned[str(key)] = _clean_metadata(value)
     return cleaned
+
+
+def _parse_timestamp(raw: Any) -> int | None:
+    """Parse tanggal review ke epoch detik; kembalikan None bila tidak valid."""
+    if raw in (None, ""):
+        return None
+    try:
+        if isinstance(raw, (int, float)):
+            return int(raw)
+        text = str(raw).strip()
+        if not text:
+            return None
+        if re.fullmatch(r"\d+(\.\d+)?", text):
+            return int(float(text))
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=UTC)
+        return int(dt.timestamp())
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+def _review_ts(review: Mapping[str, Any]) -> int | None:
+    for key in (
+        "review_ts",
+        "review_date_iso",
+        "review_date",
+        "published_at",
+        "date",
+        "review_date",
+        "created_at",
+    ):
+        parsed = _parse_timestamp(review.get(key))
+        if parsed is not None:
+            return parsed
+    return None
 
 
 def _review_text(review: Mapping[str, Any]) -> str:
@@ -138,11 +175,45 @@ def _aspect_sentiment(review: Mapping[str, Any]) -> str:
     return json.dumps(aspects, ensure_ascii=False, sort_keys=True) if aspects else ""
 
 
+def _aspects_present(review: Mapping[str, Any]) -> list[str]:
+    """Daftar aspek yang benar-benar disebut (sentimen positif/negatif)."""
+    details: Mapping[str, Any] = {}
+    raw = review.get("aspek_sentimen") or review.get("aspect_sentiment")
+    if raw:
+        decoded = raw
+        if isinstance(raw, str):
+            try:
+                decoded = json.loads(raw)
+            except json.JSONDecodeError:
+                decoded = {}
+        if isinstance(decoded, Mapping):
+            details = decoded
+    found: set[str] = set()
+    for aspect in ASPECTS:
+        value = details.get(aspect)
+        if value in (None, ""):
+            value = review.get(aspect)
+        normalized = str(value or "").strip().lower()
+        if normalized in {
+            "positif",
+            "positive",
+            "pos",
+            "+",
+            "negatif",
+            "negative",
+            "neg",
+            "-",
+        }:
+            found.add(aspect)
+    return sorted(found)
+
+
 def _review_metadata(
     review: Mapping[str, Any], document: str
 ) -> dict[str, str | int | float | bool]:
     name = _review_name(review)
     business_id = review.get("business_id") or review.get("place_id") or _slug(name)
+    review_ts = _review_ts(review)
     metadata = {
         "business_id": business_id,
         "business_name": name,
@@ -153,8 +224,11 @@ def _review_metadata(
             review.get("review_date")
             or review.get("published_at")
             or review.get("date")
+            or review.get("created_at")
             or ""
         ),
+        "review_ts": review_ts,
+        "aspects_present": _aspects_present(review),
         "aspek_sentimen": _aspect_sentiment(review),
         "rating_bintang": _stars(review),
         "external_review_id": str(
@@ -167,6 +241,144 @@ def _review_metadata(
         "address": review.get("address") or "",
     }
     return _scalar_metadata(metadata)
+
+
+def _metadata_aspects(metadata: Mapping[str, Any]) -> set[str]:
+    """Ekstrak daftar aspek dari metadata, termasuk field lama."""
+    found = set(_aspects_present(metadata))
+    raw_present = metadata.get("aspects_present")
+    if raw_present:
+        decoded = raw_present
+        if isinstance(raw_present, str):
+            try:
+                decoded = json.loads(raw_present)
+            except json.JSONDecodeError:
+                decoded = raw_present
+        if isinstance(decoded, (list, tuple, set)):
+            found.update(str(value).strip().lower() for value in decoded)
+        elif isinstance(decoded, Mapping):
+            for aspect, value in decoded.items():
+                normalized = str(value).strip().lower()
+                if normalized in {
+                    "positif",
+                    "positive",
+                    "pos",
+                    "+",
+                    "negatif",
+                    "negative",
+                    "neg",
+                    "-",
+                }:
+                    found.add(str(aspect).strip().lower())
+    return {aspect for aspect in found if aspect}
+
+
+_TIME_RANGE_DAYS = {
+    "last_week": 7,
+    "last_month": 30,
+    "last_year": 365,
+}
+_ALL_TIME_VALUES = {"", "all", "semua", "none"}
+
+
+def _has_selected_aspect(aspect: str | None) -> bool:
+    if aspect is None:
+        return False
+    return str(aspect).strip().lower() not in {
+        "",
+        "all",
+        "semua",
+        "semua aspek",
+        "semua_aspek",
+        "umum",
+        "none",
+        "tidak ada",
+    }
+
+
+def _time_range_days(time_range: str | None) -> int | None:
+    if time_range is None:
+        return None
+    normalized = str(time_range).strip().lower()
+    if normalized in _ALL_TIME_VALUES:
+        return None
+    return _TIME_RANGE_DAYS.get(normalized)
+
+
+def _now_ts(clock: Any = None) -> float:
+    if clock is None:
+        return datetime.now(UTC).timestamp()
+    value = clock() if callable(clock) else clock
+    if isinstance(value, datetime):
+        dt = value
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=UTC)
+        return dt.timestamp()
+    return float(value)
+
+
+def _time_cutoff(time_range: str | None, clock: Any = None) -> int | None:
+    days = _time_range_days(time_range)
+    if days is None:
+        return None
+    return int(_now_ts(clock)) - days * 86400
+
+
+def _metadata_timestamp(metadata: Mapping[str, Any]) -> int | None:
+    for key in ("review_ts", "review_date_iso", "review_date", "published_at", "date"):
+        parsed = _parse_timestamp(metadata.get(key))
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def _matches_filters(
+    metadata: Mapping[str, Any],
+    *,
+    aspect: str | None = None,
+    time_range: str | None = "all",
+    clock: Any = None,
+) -> bool:
+    if _has_selected_aspect(aspect):
+        target = str(aspect).strip().lower()
+        if target not in _metadata_aspects(metadata):
+            return False
+    cutoff = _time_cutoff(time_range, clock)
+    if cutoff is None:
+        return True
+    timestamp = _metadata_timestamp(metadata)
+    if timestamp is None:
+        # Data lama tanpa tanggal: jangan dibuang, hanya lewati filter.
+        return True
+    return timestamp >= cutoff
+
+
+def _filter_hits(
+    hits: Iterable[Mapping[str, Any]],
+    *,
+    filter_usaha: str | None = None,
+    aspect: str | None = None,
+    time_range: str | None = "all",
+    clock: Any = None,
+) -> list[dict[str, Any]]:
+    filtered: list[dict[str, Any]] = []
+    for hit in hits:
+        metadata = hit.get("metadata") or {}
+        if filter_usaha:
+            name = str(
+                metadata.get("business_name")
+                or metadata.get("name")
+                or metadata.get("place_name")
+                or ""
+            )
+            if not _name_matches(name, filter_usaha):
+                continue
+        if not _matches_filters(
+            metadata, aspect=aspect, time_range=time_range, clock=clock
+        ):
+            continue
+        filtered.append(dict(hit))
+    return filtered
 
 
 def _join_list(value: Any) -> str:
@@ -439,7 +651,13 @@ class VectorStore:
         return len(documents)
 
     def search_reviews(
-        self, query: str, k: int = 5, filter_usaha: str | None = None
+        self,
+        query: str,
+        k: int = 5,
+        filter_usaha: str | None = None,
+        aspect: str | None = None,
+        time_range: str | None = "all",
+        clock: Any = None,
     ) -> list[dict[str, Any]]:
         query = query.strip()
         if not query:
@@ -449,7 +667,9 @@ class VectorStore:
         total = collection.count()
         if total == 0:
             return []
-        n_results = total if filter_usaha else min(k, total)
+        n_results = total if (
+            filter_usaha or _has_selected_aspect(aspect) or _time_range_days(time_range) is not None
+        ) else min(k, total)
         query_embedding = self._embeddings([query], query=True)[0]
         results = collection.query(
             query_embeddings=cast(Any, [query_embedding]),
@@ -461,20 +681,14 @@ class VectorStore:
             ],
         )
         hits = _format_results(results)
-        if filter_usaha:
-            hits = [
-                hit
-                for hit in hits
-                if _name_matches(
-                    str(
-                        hit["metadata"].get("business_name")
-                        or hit["metadata"].get("name")
-                        or ""
-                    ),
-                    filter_usaha,
-                )
-            ]
-        return hits[:k]
+        filtered = _filter_hits(
+            hits,
+            filter_usaha=filter_usaha,
+            aspect=aspect,
+            time_range=time_range,
+            clock=clock,
+        )
+        return filtered[:k]
 
     def search_business_profiles(
         self, query: str, k: int = 3, filter_usaha: str | None = None
@@ -644,6 +858,9 @@ def keyword_search_reviews(
     filter_usaha: str | None = None,
     collection: Any | None = None,
     fallback_reviews: Iterable[Mapping[str, Any]] | None = None,
+    aspect: str | None = None,
+    time_range: str | None = "all",
+    clock: Any = None,
 ) -> list[dict[str, Any]]:
     """Pencarian kata kunci deterministik pada Chroma + source tersedia."""
     query = query.strip()
@@ -655,19 +872,20 @@ def keyword_search_reviews(
         candidates.extend(_chroma_keyword_candidates(collection, query))
     if fallback_reviews is not None:
         candidates.extend(_provided_keyword_candidates(fallback_reviews, query))
-    if filter_usaha:
-        candidates = [
-            item
-            for item in candidates
-            if _name_matches(_hit_business_name(item[1]), filter_usaha)
-        ]
     candidates.sort(key=lambda item: item[0], reverse=True)
     positive = [hit for score, hit in candidates if score > 0]
     if not positive:
         return []
-    for hit in positive:
+    filtered = _filter_hits(
+        positive,
+        filter_usaha=filter_usaha,
+        aspect=aspect,
+        time_range=time_range,
+        clock=clock,
+    )
+    for hit in filtered:
         hit["retrieval"] = "keyword_fallback"
-    return positive[:k]
+    return filtered[:k]
 
 
 def search_reviews_with_fallback(
@@ -676,6 +894,9 @@ def search_reviews_with_fallback(
     filter_usaha: str | None = None,
     vector_store: VectorStore | None = None,
     fallback_reviews: Iterable[Mapping[str, Any]] | None = None,
+    aspect: str | None = None,
+    time_range: str | None = "all",
+    clock: Any = None,
 ) -> RetrievalResult:
     """Semantic query + keyword `degraded` bila embedding query gagal."""
     query = query.strip()
@@ -684,7 +905,14 @@ def search_reviews_with_fallback(
     store = vector_store or get_vector_store()
     k = max(1, int(k))
     try:
-        items = store.search_reviews(query, k=k, filter_usaha=filter_usaha)
+        items = store.search_reviews(
+            query,
+            k=k,
+            filter_usaha=filter_usaha,
+            aspect=aspect,
+            time_range=time_range,
+            clock=clock,
+        )
         return RetrievalResult(
             items=items,
             evidence_source="semantic_chroma" if items else "no_match",
@@ -705,6 +933,9 @@ def search_reviews_with_fallback(
             filter_usaha=filter_usaha,
             collection=store.reviews_collection,
             fallback_reviews=fallback_reviews,
+            aspect=aspect,
+            time_range=time_range,
+            clock=clock,
         )
         return RetrievalResult(
             items=items,
@@ -790,9 +1021,17 @@ def search_reviews(
     k: int = 5,
     filter_usaha: str | None = None,
     vector_store: VectorStore | None = None,
+    aspect: str | None = None,
+    time_range: str | None = "all",
+    clock: Any = None,
 ) -> list[dict[str, Any]]:
     return (vector_store or get_vector_store()).search_reviews(
-        query, k=k, filter_usaha=filter_usaha
+        query,
+        k=k,
+        filter_usaha=filter_usaha,
+        aspect=aspect,
+        time_range=time_range,
+        clock=clock,
     )
 
 

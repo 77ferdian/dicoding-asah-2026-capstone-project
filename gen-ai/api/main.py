@@ -1,6 +1,8 @@
 import logging
 import os
+import re
 import secrets
+import time
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
@@ -9,12 +11,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from api.rate_limit import check_rate_limit
 from api.schemas import (
     AspectResponse,
     BatchIn,
     ChatIn,
     ChatResponse,
     ErrorResponse,
+    FeedbackIn,
+    FeedbackOut,
     HealthResponse,
     ReviewIn,
     SentimentResponse,
@@ -29,8 +34,18 @@ from generative.errors import (
     LLMQuotaExceededError,
     LLMTimeoutError,
 )
+from generative.feedback import append_feedback_event, question_hash
 from generative.insight import generate_insight
-from generative.router import DI_LUAR_KONTEKS, classify_intent, infer_aspect
+from generative.metrics import get_metrics_registry
+from generative.router import (
+    CLARIFICATION_MESSAGE,
+    DI_LUAR_KONTEKS,
+    classify_intent,
+    infer_aspect,
+    is_ambiguous,
+    is_greeting,
+    is_help_request,
+)
 from src.predict import ModelRegistry
 
 load_dotenv()
@@ -106,6 +121,7 @@ async def http_error(request: Request, exc: HTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": f"http_{exc.status_code}", "detail": str(exc.detail)},
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -207,6 +223,104 @@ _LLM_TIMEOUT_MSG = (
 )
 _LLM_QUOTA_MSG = "Kuota AI habis saat ini, coba lagi nanti."
 
+_GREETING_CAPABILITIES = (
+    "- Sentimen pelanggan: rasa, harga, pelayanan, tempat",
+    "- Saran bisnis berdasarkan ulasan pelanggan",
+    "- Perbandingan dengan kompetitor",
+    "- Ringkasan dan rekomendasi tindakan",
+)
+
+_SUGGESTIONS_GREETING_HELP = (
+    "Bagaimana sentimen pelanggan soal harga?",
+    "Apa yang perlu saya perbaiki dari pelayanan?",
+    "Bandingkan Lintang Bakso dengan Mas Roy.",
+    "Apa saran bisnis berdasarkan ulasan pelanggan?",
+)
+
+_SUGGESTIONS_BY_INTENT: dict[str, list[str]] = {
+    "greeting": list(_SUGGESTIONS_GREETING_HELP),
+    "help": list(_SUGGESTIONS_GREETING_HELP),
+    "tanya_sentimen": [
+        "Bagaimana sentimen pelanggan soal harga?",
+        "Aspek apa yang paling banyak dikeluhkan?",
+        "Bagaimana sentimen pelayanan vs rasa?",
+    ],
+    "minta_saran_bisnis": [
+        "Apa yang perlu saya perbaiki dari pelayanan?",
+        "Apa saran promosi berdasarkan ulasan?",
+        "Langkah apa yang paling berdampak?",
+    ],
+    "analisis_kompetitor": [
+        "Bandingkan Lintang Bakso dengan Mas Roy.",
+        "Apa keunggulan kita dibanding kompetitor?",
+        "Apa yang harus saya perbaiki dibanding kompetitor?",
+    ],
+    DI_LUAR_KONTEKS: list(_SUGGESTIONS_GREETING_HELP),
+    "clarification": [
+        "Bagaimana sentimen pelanggan soal harga?",
+        "Apa yang perlu saya perbaiki dari pelayanan?",
+        "Bandingkan Lintang Bakso dengan Mas Roy.",
+    ],
+}
+
+
+def _suggestions_for_intent(intent: str) -> list[str]:
+    """Contoh pertanyaan untuk frontend; tanpa LLM."""
+    return list(_SUGGESTIONS_BY_INTENT.get(intent, list(_SUGGESTIONS_GREETING_HELP)))
+
+
+def _greeting_answer(question: str) -> str:
+    text = question.lower()
+    if "assalam" in text:
+        opener = "Waalaikumsalam"
+    elif "selamat" in text:
+        match = re.search(r"selamat\s+(\w+)", text)
+        opener = (match.group(1).capitalize() if match else "Halo") + "."
+    else:
+        opener = "Halo"
+    lines = [f"{opener}! Ada yang bisa saya bantu?"]
+    lines.append("Saya asisten analisis ulasan untuk Lintang Bakso. Saya bisa membantu:")
+    lines.extend(_GREETING_CAPABILITIES)
+    lines.append("Saya hanya menjawab pertanyaan seputar Lintang Bakso dan ulasan pelanggannya.")
+    lines.append("Contoh: \"Bagaimana sentimen pelanggan soal harga?\"")
+    return "\n".join(lines)
+
+
+def _help_answer() -> str:
+    lines = ["Ada yang bisa saya bantu? Ini kemampuan chatbot Lintang Bakso:"]
+    lines.extend(_GREETING_CAPABILITIES)
+    lines.append(
+        "Saya hanya menjawab pertanyaan seputar Lintang Bakso dan ulasan pelanggannya."
+    )
+    return "\n".join(lines)
+
+
+_UNANSWERED_SOURCES = {"no_match", "keyword_fallback_no_match"}
+
+
+def _log_unanswered(
+    *,
+    question: str,
+    intent: str,
+    evidence_source: str | None,
+    degraded: bool = False,
+    fallback_used: bool = False,
+) -> None:
+    """Catat pertanyaan tidak terjawab (hash saja, tanpa teks mentah)."""
+    if evidence_source not in _UNANSWERED_SOURCES:
+        return
+    append_feedback_event(
+        {
+            "event": "unanswered",
+            "question_hash": question_hash(question),
+            "intent": intent,
+            "evidence_source": evidence_source,
+            "degraded": degraded,
+            "fallback_used": fallback_used,
+        }
+    )
+    get_metrics_registry().increment("unanswered_total")
+
 
 def _evidence_items(reviews, limit: int = 8) -> list[dict]:
     """Ekstrak cuplikan bukti ulasan terstruktur."""
@@ -246,7 +360,7 @@ def _evidence_items(reviews, limit: int = 8) -> list[dict]:
     response_model=ChatResponse,
     tags=["generative"],
     responses=_errors,
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(verify_api_key), Depends(check_rate_limit)],
 )
 def chat(body: ChatIn, request: Request):
     """Chatbot Lintang Bakso: 4 intent, bukti ulasan, penanganan error LLM + caching.
@@ -255,6 +369,88 @@ def chat(body: ChatIn, request: Request):
     ditolak sopan tanpa memanggil LLM. Untuk intent in-konteks, statistik dummy/DB
     + bukti ulasan disisipkan ke prompt terstruktur lalu LLM memanggil.
     """
+    metrics = get_metrics_registry()
+    metrics.increment("chat_requests_total")
+    started = time.perf_counter()
+    intent_label = "unknown"
+    status_label = "ok"
+
+    try:
+        response = _chat_impl(body, request)
+        intent_label = getattr(response, "intent", None) or "unknown"
+        metrics.increment("chat_intent_total")  # generic; no per-PII labels
+        metrics.increment(f"intent_{intent_label}_total")  # bounded intent name
+        if getattr(response, "cached", False):
+            metrics.increment("cache_hits_total")
+        if getattr(response, "degraded", False):
+            metrics.increment("retrieval_degraded_total")
+        if getattr(response, "fallback_used", False):
+            metrics.increment("llm_fallback_total")
+        if getattr(response, "fallback_attempted", False):
+            metrics.increment("llm_fallback_attempted_total")
+        evidence_source = getattr(response, "evidence_source", None) or ""
+        if evidence_source in {"semantic_chroma"}:
+            metrics.increment("retrieval_semantic_total")
+        elif evidence_source.startswith("keyword_fallback"):
+            metrics.increment("retrieval_keyword_total")
+        elif evidence_source == "no_match":
+            metrics.increment("retrieval_no_match_total")
+        elif evidence_source == "keyword_fallback_no_match":
+            metrics.increment("retrieval_keyword_total")
+            metrics.increment("retrieval_no_match_total")
+        return response
+    except HTTPException as exc:
+        status_label = f"http_{exc.status_code}"
+        metrics.increment("chat_errors_total")
+        metrics.increment(f"chat_error_{status_label}_total")
+        raise
+    except Exception:
+        status_label = "internal_error"
+        metrics.increment("chat_errors_total")
+        metrics.increment("chat_error_internal_total")
+        raise
+    finally:
+        elapsed = time.perf_counter() - started
+        metrics.observe_latency("chat_request_latency_seconds", elapsed)
+        metrics.increment(f"chat_status_{status_label}_total")
+
+
+def _chat_impl(body: ChatIn, request: Request):
+    """Chat implementation called by metric-instrumented chat()."""
+    # ---- shortcut sapaan & bantuan (tanpa LLM / retrieval / cache) ----
+    if is_greeting(body.question):
+        return ChatResponse(
+            intent="greeting",
+            answer=_greeting_answer(body.question),
+            evidence=[],
+            cached=False,
+            executiveSummary=None,
+            actionableRecommendations=[],
+            suggested_questions=_suggestions_for_intent("greeting"),
+        )
+    if is_help_request(body.question):
+        return ChatResponse(
+            intent="help",
+            answer=_help_answer(),
+            evidence=[],
+            cached=False,
+            executiveSummary=None,
+            actionableRecommendations=[],
+            suggested_questions=_suggestions_for_intent("help"),
+        )
+
+    # Klarifikasi pertanyaan ambigu
+    if is_ambiguous(body.question):
+        return ChatResponse(
+            intent="clarification",
+            answer=CLARIFICATION_MESSAGE,
+            evidence=[],
+            cached=False,
+            executiveSummary=None,
+            actionableRecommendations=[],
+            suggested_questions=_suggestions_for_intent("clarification"),
+        )
+
     intent = classify_intent(body.question)
     if intent == DI_LUAR_KONTEKS:
         return ChatResponse(
@@ -262,6 +458,8 @@ def chat(body: ChatIn, request: Request):
             answer=_OOC_ANSWER,
             evidence=[],
             cached=False,
+            evidence_source="not_applicable",
+            suggested_questions=_suggestions_for_intent(DI_LUAR_KONTEKS),
         )
 
     # ---- data ulasan (DB belum siap -> dummy CSV dari gen-ai/datasets) ----
@@ -308,9 +506,18 @@ def chat(body: ChatIn, request: Request):
             detail="Gagal memanggil LLM. Silakan coba lagi nanti.",
         ) from exc
 
-    evidence = _evidence_items(reviews, limit=8)
+    evidence = insight.get("evidence", _evidence_items(reviews, limit=8))
     executive_summary = insight.get("executiveSummary", "")
     actionable = insight.get("actionableRecommendations", []) or []
+
+    # Log pertanyaan tidak terjawab (hash + metadata saja)
+    _log_unanswered(
+        question=body.question,
+        intent=intent,
+        evidence_source=insight.get("evidence_source"),
+        degraded=bool(insight.get("degraded", False)),
+        fallback_used=bool(insight.get("fallback_used", False)),
+    )
 
     return ChatResponse(
         intent=intent,
@@ -320,4 +527,47 @@ def chat(body: ChatIn, request: Request):
         executiveSummary=executive_summary,
         actionableRecommendations=actionable,
         statistik=insight.get("statistik"),
+        evidence_source=insight.get("evidence_source"),
+        degraded=bool(insight.get("degraded", False)),
+        warnings=list(insight.get("warnings") or []),
+        retry_after_seconds=insight.get("retry_after_seconds"),
+        fallback_used=bool(insight.get("fallback_used", False)),
+        fallback_provider=insight.get("fallback_provider"),
+        fallback_attempted=bool(insight.get("fallback_attempted", False)),
+        suggested_questions=_suggestions_for_intent(intent),
     )
+
+
+@app.post(
+    "/chat/feedback",
+    response_model=FeedbackOut,
+    tags=["generative"],
+    responses=_errors,
+    dependencies=[Depends(verify_api_key)],
+)
+def chat_feedback(body: FeedbackIn):
+    """Terima feedback 👍/👎 dan alasan singkat; log aman tanpa PII."""
+    logged = append_feedback_event(
+        {
+            "event": "feedback",
+            "question_hash": question_hash(body.question),
+            "intent": body.intent,
+            "helpful": body.helpful,
+            "reason": body.reason,
+            "evidence_source": body.evidence_source,
+            "degraded": body.degraded,
+            "fallback_used": body.fallback_used,
+        }
+    )
+    metrics = get_metrics_registry()
+    metrics.increment("feedback_total")
+    metrics.increment("feedback_helpful_total" if body.helpful else "feedback_unhelpful_total")
+    if not logged:
+        metrics.increment("feedback_log_failed_total")
+    return FeedbackOut(ok=True, logged=logged)
+
+
+@app.get("/metrics", tags=["system"])
+def metrics():
+    """Snapshot in-memory metrics; open by default, protect before production if needed."""
+    return get_metrics_registry().snapshot()

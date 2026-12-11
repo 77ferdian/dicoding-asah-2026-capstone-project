@@ -212,6 +212,13 @@ class GeminiEmbeddingClient:
     def _embed_batch(
         self, texts: list[str], *, task_type: str, operation: str
     ) -> list[list[float]]:
+        # Per provider batch call metric
+        from generative.metrics import get_metrics_registry
+
+        _m = get_metrics_registry()
+        _m.increment("embedding_calls_total")
+        _m.increment("embedding_batches_total")
+        _m.increment("embedding_texts_total", len(texts))
         if not self.api_key:
             raise EmbeddingNotConfiguredError("GEMINI_API_KEY belum diset.")
         try:
@@ -273,6 +280,27 @@ class GeminiEmbeddingClient:
         self, documents: list[str], *, operation: str = "ingestion"
     ) -> list[list[float]]:
         """Embed daftar dokumen dengan `RETRIEVAL_DOCUMENT`; order dipertahankan."""
+        import time as _time
+
+        from generative.metrics import get_metrics_registry
+
+        _metrics = get_metrics_registry()
+        _metrics.increment("embedding_documents_calls_total")
+        _start = _time.perf_counter()
+        try:
+            _result = self._embed_documents_impl(documents, operation=operation)
+        except Exception:
+            _metrics.increment("embedding_errors_total")
+            raise
+        finally:
+            _metrics.observe_latency(
+                "embedding_latency_seconds", _time.perf_counter() - _start
+            )
+        return _result
+
+    def _embed_documents_impl(
+        self, documents: list[str], *, operation: str = "ingestion"
+    ) -> list[list[float]]:
         if not isinstance(documents, list):
             raise EmbeddingInvalidInputError("documents harus berupa list[str].")
         if not documents:
@@ -296,6 +324,25 @@ class GeminiEmbeddingClient:
 
     def embed_query(self, query: str, *, operation: str = "query") -> list[float]:
         """Embed satu query dengan `RETRIEVAL_QUERY` + validasi + normalisasi."""
+        import time as _time
+
+        from generative.metrics import get_metrics_registry
+
+        _metrics = get_metrics_registry()
+        _metrics.increment("embedding_query_calls_total")
+        _start = _time.perf_counter()
+        try:
+            _result = self._embed_query_impl(query, operation=operation)
+        except Exception:
+            _metrics.increment("embedding_errors_total")
+            raise
+        finally:
+            _metrics.observe_latency(
+                "embedding_latency_seconds", _time.perf_counter() - _start
+            )
+        return _result
+
+    def _embed_query_impl(self, query: str, *, operation: str = "query") -> list[float]:
         if not isinstance(query, str):
             raise EmbeddingInvalidInputError("Query embedding harus berupa teks.")
         if not query.strip():
