@@ -61,7 +61,7 @@
 
 ## 3. Alur Kerja (Flow)
 
-1. **Client** mengirim `POST /chat` dengan `question` (wajib) dan opsional `aspect` / `timeRange`.
+1. **User** atau klien eksternal mengirim `POST /chat` dengan `question` (wajib) dan opsional `aspect` / `timeRange`.
 2. **`verify_api_key`** (header `X-API-Key`) mengecek kunci against `API_KEY` di `.env`. Jika `API_KEY` kosong di env, auth dinonaktifkan (mode pengembangan).
 3. **Rate limit** (opsional, env `CHAT_RATE_LIMIT_ENABLED=true`): sliding window per key (hash API key atau IP). Melebihi batas → 429 + `Retry-After`.
 4. **Greeting/help shortcut** (tanpa LLM/embedding/cache):
