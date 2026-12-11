@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import time
 
 from generative.db import KOMPETITOR_CSV, LINTANG_CSV, load_dummy_reviews
 from generative.vector_store import (
@@ -95,6 +96,109 @@ def test_ingest_dummy_csv_dan_filter_per_business(tmp_path):
         (hit["metadata"].get("business_name") or "").lower() == "bakso lintang"
         for hit in lintang
     )
+
+
+def test_time_range_filter(tmp_path):
+    """Test filter review berdasarkan rentang waktu."""
+
+    # Review baru (1 hari sebelum sekarang)
+    new_review = {
+        "reviewId": "new-1",
+        "place_name": "Bakso Lintang",
+        "date": time.strftime("%Y-%m-%d", time.localtime()),
+        "rating": "5",
+        "review": "Enak dan baru",
+        "rasa": "positif",
+        "tempat": "",
+        "harga": "baru",
+        "pelayanan": "baik",
+    }
+
+    # Review lama (365 hari sebelumnya)
+    lama_review = {
+        "reviewId": "old-1",
+        "place_name": "Bakso Lintang",
+        "date": time.strftime("%Y-%m-%d", time.localtime(time.time() - 365 * 86400)),
+        "rating": "3",
+        "review": "Sudah lama",
+        "rasa": "netral",
+        "tempat": "",
+        "harga": "lama",
+        "pelayanan": "baik",
+    }
+
+    store = VectorStore(client_path=tmp_path / "chroma", embedding_fn=_toy_embedding)
+
+    ingest_reviews(
+        reviews=[new_review, lama_review],
+        vector_store=store,
+    )
+
+    # Cari dengan time_range last_week -> hanya review baru
+    results_new = search_reviews(
+        "enak", vector_store=store, time_range="last_week"
+    )
+    assert len(results_new) == 1
+    assert results_new[0]["metadata"].get("review_date") == time.strftime(
+        "%Y-%m-%d", time.localtime()
+    )
+
+    # Cari dengan time_range all -> ambil keduanya
+    results_all = search_reviews("enak", vector_store=store, time_range="all")
+    assert len(results_all) == 2
+
+    # Cari dengan time_range last_month
+    results_month = search_reviews(
+        "enak", vector_store=store, time_range="last_month"
+    )
+    assert len(results_month) == 1  # review baru masih dalam 30 hari
+
+
+def test_aspect_filter(tmp_path):
+    """Test filter review berdasarkan aspek."""
+    new_review = {
+        "reviewId": "new-1",
+        "place_name": "Bakso Lintang",
+        "date": time.strftime("%Y-%m-%d", time.localtime()),
+        "rating": "5",
+        "review": "Enak dan harganya murah",
+        "rasa": "positif",
+        "tempat": "",
+        "harga": "positif",
+        "pelayanan": "positif",
+    }
+
+    lama_review = {
+        "reviewId": "old-1",
+        "place_name": "Bakso Lintang",
+        "date": time.strftime("%Y-%m-%d", time.localtime(time.time() - 365 * 86400)),
+        "rating": "3",
+        "review": "Sudah lama",
+        "rasa": "positif",
+        "tempat": "",
+        "harga": "",
+        "pelayanan": "positif",
+    }
+
+    store = VectorStore(client_path=tmp_path / "chroma", embedding_fn=_toy_embedding)
+
+    ingest_reviews(
+        reviews=[new_review, lama_review],
+        vector_store=store,
+    )
+
+    # Cari dengan aspect harga -> hanya review baru (harga murah)
+    results_harga = search_reviews(
+        "enak", vector_store=store, aspect="harga"
+    )
+    assert len(results_harga) == 1
+    assert results_harga[0]["metadata"].get("review_date") == time.strftime(
+        "%Y-%m-%d", time.localtime()
+    )
+
+    # Cari dengan aspect rasa -> kedua review (keduanya memiliki rasa)
+    results_rasa = search_reviews("enak", vector_store=store, aspect="rasa")
+    assert len(results_rasa) == 2
 
 
 def test_ingest_dan_search_business_profiles(tmp_path):

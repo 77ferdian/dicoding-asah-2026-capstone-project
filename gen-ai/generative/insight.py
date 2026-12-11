@@ -662,6 +662,8 @@ def _retrieve_for_intent(
         filter_usaha=retrieval_filter,
         vector_store=vector_store,
         fallback_reviews=fallback_reviews,
+        aspect=aspect,
+        time_range=time_range,
     )
 
     isolated_items = _isolate_business_hits(

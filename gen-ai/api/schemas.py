@@ -92,12 +92,16 @@ class ErrorResponse(BaseModel):
 # -------------------- Generative chat (Task 4) --------------------
 
 AspectName = Literal["rasa", "harga", "pelayanan", "tempat"]
+TimeRangeName = Literal["all", "last_week", "last_month", "last_year"]
 
 CHAT_INTENTS = (
     "tanya_sentimen",
     "minta_saran_bisnis",
     "analisis_kompetitor",
     "di_luar_konteks",
+    "greeting",
+    "help",
+    "clarification",
 )
 
 
@@ -111,8 +115,8 @@ class ChatIn(BaseModel):
     aspect: AspectName | None = Field(
         None, description="Aspek: rasa/harga/pelayanan/tempat"
     )
-    timeRange: str | None = Field(
-        None, description="Rentang waktu, contoh: last_month/last_week/all"
+    timeRange: TimeRangeName | None = Field(
+        None, description="Rentang waktu: all | last_week | last_month | last_year"
     )
 
     @field_validator("question", mode="before")
@@ -137,3 +141,62 @@ class ChatResponse(BaseModel):
     executiveSummary: str | None = None
     actionableRecommendations: list[str] = Field(default_factory=list)
     statistik: dict | None = None
+    # ---- metadata retrieval / fallback (opsional, backward-compatible) ----
+    evidence_source: str | None = None
+    degraded: bool = False
+    warnings: list[str] = Field(default_factory=list)
+    retry_after_seconds: float | None = None
+    fallback_used: bool = False
+    fallback_provider: str | None = None
+    fallback_attempted: bool = False
+    # ---- suggested questions / capability hints ----
+    suggested_questions: list[str] = Field(default_factory=list)
+
+
+# -------------------- Chat feedback --------------------
+
+class FeedbackIn(BaseModel):
+    question: str = Field(
+        ...,
+        min_length=3,
+        max_length=2000,
+        examples=["Bagaimana sentimen harga?"],
+    )
+    intent: str = Field(
+        ...,
+        description="Intent chatbot saat menjawab",
+    )
+    helpful: bool
+    reason: str | None = Field(
+        None,
+        max_length=500,
+        description="Alasan opsional (terbatas panjang)",
+    )
+    evidence_source: str | None = Field(None, description="Sumber bukti retrieval")
+    degraded: bool = False
+    fallback_used: bool = False
+
+    @field_validator("helpful", mode="before")
+    @classmethod
+    def require_bool(cls, v):
+        if not isinstance(v, bool):
+            raise ValueError(  # noqa: TRY004 - Pydantic needs ValueError for 422
+                "helpful wajib berupa boolean (true/false)."
+            )
+        return v
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def strip_and_check_blank_feedback(cls, v):
+        if isinstance(v, str):
+            stripped = v.strip()
+            if not stripped:
+                raise ValueError("Pertanyaan tidak boleh kosong.")
+            return stripped
+        return v
+
+
+class FeedbackOut(BaseModel):
+    ok: bool = True
+    logged: bool = True
+    message: str = "Feedback tersimpan."

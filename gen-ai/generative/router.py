@@ -6,6 +6,10 @@
 - `analisis_kompetitor`
 - `di_luar_konteks` (tolak sopan)
 
+Tambahan:
+- `greeting`  : sapaan murni
+- `help`      : permintaan bantuan/kemampuan chatbot
+
 Cocok untuk contoh kalimat latih pemilik/staf santai dengan campur singkatan.
 """
 
@@ -20,12 +24,89 @@ from generative.prompts import (
 )
 
 DI_LUAR_KONTEKS = "di_luar_konteks"
+GREETING = "greeting"
+HELP = "help"
+CLARIFICATION = "clarification"
+
 INTENTS = (
     IN_TANYA_SENTIMEN,
     IN_MINTA_SARAN_BISNIS,
     IN_ANALISIS_KOMPETITOR,
     DI_LUAR_KONTEKS,
+    GREETING,
+    HELP,
+    CLARIFICATION,
 )
+
+CLARIFICATION_MESSAGE = (
+    "Maaf, pertanyaannya terlalu singkat. Maksud Anda:\n"
+    "1. Sentimen harga Lintang Bakso?\n"
+    "2. Perbandingan harga dengan kompetitor?\n"
+    "3. Lainnya — silakan tulis pertanyaan lengkap."
+)
+
+# Pola pertanyaan lanjutan yang terlalu pendek
+_AMBIGUOUS_PREFIX = r"^(?:kalau|lalu|terus|selanjutnya|yang\s+itu|maksud(?:nya)?|bukan\s+itu|memang\s+itu)"
+_AMBIGUOUS_FULL = {
+    "lalu",
+    "lalu?",
+    "terus?",
+    "selanjutnya",
+    "selanjutnya?",
+}
+
+# Pola sapaan (case-insensitive)
+_GREETING_PATTERNS = [
+    r"\bhalo\b",
+    r"\bhallo\b",
+    r"\bhai\b",
+    r"\bhei\b",
+    r"\bhello\b",
+    r"\bpermisi\b",
+    r"\bpunten\b",
+    r"\bselamat\s+pagi\b",
+    r"\bselamat\s+siang\b",
+    r"\bselamat\s+sore\b",
+    r"\bselamat\s+malam\b",
+    r"assalamu'?alaikum(?:\s+warahmatullahi\s+wabarakatuh)?",
+    r"\bwaalaikumsalam\b",
+    r"\bsalam\s+sejahtera\b",
+    r"\bsalam\b",
+    r"\bapa\s+kabar\b",
+]
+
+# Panggilan singkat yang sering menyertai sapaan
+_CALL_PATTERN = r"\b(?:kak|kakak|min|admin|mas|mbak|bos|bro|sis|sista|bang|pak|bu|teman|teman-teman|semua|semuanya|guys)\b"
+
+# Pola permintaan bantuan
+_HELP_PATTERNS = [
+    r"\bbantuan\b",
+    r"\bhelp\b",
+    r"bisa\s+apa\s+saja",
+    r"apa\s+saja\s+yang\s+bisa",
+    r"cara\s+pakai",
+    r"cara\s+menggunakan",
+    r"contoh\s+pertanyaan",
+    r"kemampuan",
+    r"fitur",
+    r"apa\s+saja\s+fitur",
+    r"gimana\s+cara\s+pakai",
+]
+
+def _strip_phrases(text: str, patterns: list[str]) -> str:
+    out = text
+    for p in patterns:
+        out = re.sub(p, " ", out, flags=re.IGNORECASE)
+    return out.strip()
+
+def _has_intent_context(text: str) -> bool:
+    """Cek apakah teks mengandung kata kunci intent in-konteks."""
+    return (
+        _matches(_SENTIMEN_PATTERNS, text)
+        or _matches(_MINTA_SARAN_PATTERNS, text)
+        or _matches(_KOMPETITOR_PATTERNS, text)
+        or _matches(_IN_CONTEXT_PATTERNS, text)
+    )
 
 # kata kunci di luar konteks -> selalu `di_luar_konteks`
 _OOC_PATTERNS = [
@@ -201,6 +282,69 @@ def classify_intent(question: str) -> str:
     if _matches(_IN_CONTEXT_PATTERNS, text):
         return IN_TANYA_SENTIMEN
     return DI_LUAR_KONTEKS
+
+
+def is_greeting(question: str) -> bool:
+    """True jika `question` adalah sapaan murni (atau sapaan + panggilan), tanpa pertanyaan nyata."""
+    if not isinstance(question, str):
+        return False
+    text = question.strip().lower()
+    if not text:
+        return False
+    remaining = _strip_phrases(text, _GREETING_PATTERNS)
+    remaining = _strip_phrases(remaining, [_CALL_PATTERN])
+    # Jika masih ada sisa kata setelah dihapus sapaan+panggilan => bukan greeting murni
+    return not remaining.strip(" .,!?\n\t")
+
+
+def is_help_request(question: str) -> bool:
+    """True jika `question` meminta bantuan/kemampuan chatbot, bukan pertanyaan bisnis nyata."""
+    if not isinstance(question, str):
+        return False
+    text = question.strip().lower()
+    if not text:
+        return False
+    # Harus cocok pola bantuan DAN tidak mengandung pola intent in-konteks
+    if not _matches(_HELP_PATTERNS, text):
+        return False
+    return not _has_intent_context(text)
+
+
+def is_ambiguous(question: str) -> bool:
+    """Deteksi pertanyaan lanjutan yang terlalu pendek untuk diklasifikasi.
+
+    Pertanyaan lengkap (mis. menyebut Lintang Bakso atau kompetitor) tidak
+    dianggap ambigu. Sapaan murni dan pertanyaan bantuan juga tidak.
+    """
+    if not isinstance(question, str):
+        return False
+    raw = question.strip()
+    if not raw:
+        return False
+    if is_greeting(raw) or is_help_request(raw):
+        return False
+    text = raw.lower()
+    if _is_ooc(text):
+        return False
+    # Jika ada sapaan di awal, abaikan sebelum mengecek sisa pertanyaan
+    text = _strip_phrases(text, _GREETING_PATTERNS).strip()
+    if not text:
+        return False
+    # Hitung token setelah punctuation dibuang
+    tokens = re.findall(r"\w+", text)
+    if len(tokens) > 6:
+        return False
+    if re.search(r"lintang\s+bakso|bakso\s+lintang", text):
+        return False
+    if re.search(r"mas\s+roy|pak\s+djo|cak\s+bejo|solo\s+roso", text):
+        return False
+    # Harus cocok prefix kata kunci ambigu
+    if re.search(_AMBIGUOUS_PREFIX, text):
+        return True
+    if text.rstrip(" ?.").lower() in _AMBIGUOUS_FULL:
+        return True
+    # Sisa pendek seperti `kalau harganya` / `kalau pelayanannya`
+    return bool(len(tokens) <= 4 and re.search(r"^kalau\s+\w+", text))
 
 
 def infer_aspect(question: str) -> str | None:
