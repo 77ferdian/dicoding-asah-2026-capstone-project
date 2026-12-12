@@ -275,10 +275,14 @@ def _greeting_answer(question: str) -> str:
         opener = "Waalaikumsalam"
     elif "selamat" in text:
         match = re.search(r"selamat\s+(\w+)", text)
-        opener = (match.group(1).capitalize() if match else "Halo") + "."
+        opener = match.group(0).capitalize() if match else "Selamat"
     else:
         opener = "Halo"
-    lines = [f"{opener}! Ada yang bisa saya bantu?"]
+    lines = [f"{opener}!"]
+    lines.append(
+        "Halo, ada yang bisa dibantu? Deskripsi: bisa tanya soal rasa, harga, "
+        "pelayanan, tempat, sentimen, saran bisnis, atau perbandingan kompetitor."
+    )
     lines.append("Saya asisten analisis ulasan untuk Lintang Bakso. Saya bisa membantu:")
     lines.extend(_GREETING_CAPABILITIES)
     lines.append("Saya hanya menjawab pertanyaan seputar Lintang Bakso dan ulasan pelanggannya.")

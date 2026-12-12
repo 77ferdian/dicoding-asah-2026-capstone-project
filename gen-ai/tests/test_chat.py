@@ -506,3 +506,17 @@ def test_metrics_endpoint_and_chat_counter(client, monkeypatch):
 
     # cleanup
     reset_metrics_registry(enabled=True)
+
+
+def test_greeting_contains_required_description_and_time_specific_opener(client):
+    r = client.post("/chat", json={"question": "selamat siang"})
+    assert r.status_code == 200
+    answer = r.json()["answer"]
+    assert answer.startswith("Selamat siang")
+    assert (
+        "Halo, ada yang bisa dibantu? Deskripsi: bisa tanya soal rasa, harga, "
+        "pelayanan, tempat, sentimen, saran bisnis, atau perbandingan kompetitor."
+    ) in answer
+
+    r = client.post("/chat", json={"question": "assalamualaikum"})
+    assert r.json()["answer"].startswith("Waalaikumsalam")
