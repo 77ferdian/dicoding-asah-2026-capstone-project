@@ -1,6 +1,10 @@
 const { ApifyClient } = require('apify-client');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const NotFoundError = require('../../exceptions/NotFoundError');
+const ExpansionRepository = require('./ExpansionRepository');
+const { cacheService } = require('../cache/CacheService');
+const { generateTextWithGemini } = require('../../utils/geminiClient');
+
+const expansionRepository = new ExpansionRepository();
 
 const APIFY_ACTOR_ID = 'Xb8osYTtOjlsgI6k9';
 
@@ -55,6 +59,14 @@ function normalizeWeights(customWeights) {
 }
 
 async function geocodeAddress(query) {
+  const cacheKey = `expansion:geocode:${query.toLowerCase()}`;
+  try {
+    const cached = await cacheService.get(cacheKey);
+    return JSON.parse(cached);
+  } catch {
+    // Cache miss -> panggil Google Places API
+  }
+
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   if (!apiKey) {
     throw new Error('GOOGLE_PLACES_API_KEY belum dikonfigurasi.');
@@ -80,13 +92,16 @@ async function geocodeAddress(query) {
   }
   const data = await res.json();
 
-  return (data.places || []).map((place) => ({
+  const results = (data.places || []).map((place) => ({
     label: place.formattedAddress || place.displayName?.text,
     name: place.displayName?.text,
     placeId: place.id,
     lat: place.location?.latitude,
     lng: place.location?.longitude,
   }));
+
+  await cacheService.set(cacheKey, JSON.stringify(results), 1800);
+  return results;
 }
 
 async function searchNearbyCompetitors(lat, lng, radius = 1500) {
@@ -166,6 +181,14 @@ async function scrapePlaceReviews(placeIds, maxReviews = 50) {
 }
 
 async function getMapData() {
+  const cacheKey = 'expansion:map-data';
+  try {
+    const cached = await cacheService.get(cacheKey);
+    return JSON.parse(cached);
+  } catch {
+    // Cache miss -> query Places API
+  }
+
   let competitors = [];
   try {
     competitors = await searchNearbyCompetitors(MAIN_BUSINESS.lat, MAIN_BUSINESS.lng, 2000);
@@ -178,41 +201,74 @@ async function getMapData() {
     ];
   }
 
-  return {
+  const payload = {
     mainBusiness: MAIN_BUSINESS,
     existingBranches: [],
     competitors,
   };
+  await cacheService.set(cacheKey, JSON.stringify(payload), 1800);
+  return payload;
 }
 
-function listCandidates() {
-  return [...candidatesStore];
-}
-
-function addCandidate({ label, lat, lng }) {
-  const newCandidate = {
-    id: nextCandidateId++,
-    label,
-    lat: Number(lat),
-    lng: Number(lng),
-    addedAt: new Date().toISOString(),
-  };
-  candidatesStore.push(newCandidate);
-  return newCandidate;
-}
-
-function deleteCandidate(id) {
-  const numericId = Number(id);
-  const exists = candidatesStore.some((c) => c.id === numericId);
-  if (!exists) {
-    throw new NotFoundError('Kandidat tidak ditemukan.');
+async function listCandidates(userId = null) {
+  try {
+    const rows = await expansionRepository.listCandidates(userId);
+    return rows;
+  } catch {
+    return [...candidatesStore];
   }
-  candidatesStore = candidatesStore.filter((c) => c.id !== numericId);
 }
 
-async function analyzeCandidate(id, { radius = 1000, weights = null, supportingFactors = [] } = {}) {
+async function addCandidate({ userId = null, label, lat, lng, placeId = null }) {
+  await cacheService.delete('expansion:map-data');
+  try {
+    return await expansionRepository.addCandidate({ userId, label, lat, lng, placeId });
+  } catch {
+    const newCandidate = {
+      id: nextCandidateId++,
+      label,
+      lat: Number(lat),
+      lng: Number(lng),
+      addedAt: new Date().toISOString(),
+    };
+    candidatesStore.push(newCandidate);
+    return newCandidate;
+  }
+}
+
+async function findCandidate(id, userId = null) {
   const numericId = Number(id);
-  const candidate = candidatesStore.find((c) => c.id === numericId);
+  try {
+    return await expansionRepository.getCandidateById(numericId, userId);
+  } catch {
+    return candidatesStore.find((c) => c.id === numericId) || null;
+  }
+}
+
+async function deleteCandidate(id, userId = null) {
+  const numericId = Number(id);
+  await cacheService.delete('expansion:map-data');
+  try {
+    const deleted = await expansionRepository.deleteCandidate(numericId, userId);
+    if (!deleted) {
+      throw new NotFoundError('Kandidat tidak ditemukan.');
+    }
+  } catch (err) {
+    if (err instanceof NotFoundError) throw err;
+    const exists = candidatesStore.some((c) => c.id === numericId);
+    if (!exists) {
+      throw new NotFoundError('Kandidat tidak ditemukan.');
+    }
+    candidatesStore = candidatesStore.filter((c) => c.id !== numericId);
+  }
+}
+
+async function analyzeCandidate(
+  id,
+  { userId = null, radius = 1000, weights = null, supportingFactors = [] } = {}
+) {
+  const numericId = Number(id);
+  const candidate = await findCandidate(numericId, userId);
   if (!candidate) {
     throw new NotFoundError('Kandidat tidak ditemukan.');
   }
@@ -224,13 +280,12 @@ async function analyzeCandidate(id, { radius = 1000, weights = null, supportingF
     console.warn('Nearby search fallback:', err.message);
   }
 
-  // Hitung kekuatan kompetitor: reviewCount * rating
   nearbyCompetitors = nearbyCompetitors
     .map((c) => ({
       ...c,
       strengthScore: c.strengthScore ?? Math.round((c.reviewCount || 0) * (c.rating || 0)),
     }))
-    .sort((a, b) => (b.strengthScore - a.strengthScore) || (a.distanceM - b.distanceM));
+    .sort((a, b) => b.strengthScore - a.strengthScore || a.distanceM - b.distanceM);
 
   const strongestCompetitor = nearbyCompetitors[0] || null;
   const competitorCount = nearbyCompetitors.length;
@@ -246,8 +301,6 @@ async function analyzeCandidate(id, { radius = 1000, weights = null, supportingF
   const marketGap = Math.max(30, Math.min(95, Math.round((5 - avgCompRating) * 25 + 45)));
 
   const normalizedWeights = normalizeWeights(weights);
-
-  // Bonus faktor pendukung (sekolah, universitas, dll): +1 per faktor
   const supportingBonus = Array.isArray(supportingFactors) ? supportingFactors.length : 0;
 
   const baseScore = Math.round(
@@ -264,7 +317,7 @@ async function analyzeCandidate(id, { radius = 1000, weights = null, supportingF
   else if (totalScore >= 60) label = 'Potensial';
   else if (totalScore >= 40) label = 'Perlu Pertimbangan';
 
-  return {
+  const result = {
     candidateId: numericId,
     radius,
     totalScore,
@@ -286,29 +339,37 @@ async function analyzeCandidate(id, { radius = 1000, weights = null, supportingF
     ],
     nearbyCompetitors,
   };
+
+  try {
+    await expansionRepository.saveAnalysis(numericId, result);
+  } catch {
+    // Best-effort DB save
+  }
+
+  return result;
 }
 
-async function compareCandidates(ids, { radius = 1000, weights = null } = {}) {
+async function compareCandidates(ids, { userId = null, radius = 1000, weights = null } = {}) {
   const results = [];
   for (const id of ids) {
     const numericId = Number(id);
-    const candidate = candidatesStore.find((c) => c.id === numericId);
+    const candidate = await findCandidate(numericId, userId);
     if (candidate) {
-      const analysis = await analyzeCandidate(numericId, { radius, weights });
+      const analysis = await analyzeCandidate(numericId, { userId, radius, weights });
       results.push({ candidate, analysis });
     }
   }
   return results;
 }
 
-async function generateInsight(id, { radius = 1000 } = {}) {
+async function generateInsight(id, { userId = null, radius = 1000 } = {}) {
   const numericId = Number(id);
-  const candidate = candidatesStore.find((c) => c.id === numericId);
+  const candidate = await findCandidate(numericId, userId);
   if (!candidate) {
     throw new NotFoundError('Kandidat tidak ditemukan.');
   }
 
-  const analysis = await analyzeCandidate(numericId, { radius });
+  const analysis = await analyzeCandidate(numericId, { userId, radius });
 
   let scrapedReviewsText = '';
   const topPlaceIds = analysis.nearbyCompetitors
@@ -329,12 +390,12 @@ async function generateInsight(id, { radius = 1000 } = {}) {
     }
   }
 
-  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'AIzaSy...') {
+  let recommendation = null;
+  if (
+    (process.env.LLM_API_KEY || process.env.GEMINI_API_KEY) &&
+    process.env.GEMINI_API_KEY !== 'AIzaSy...'
+  ) {
     try {
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-      const model = genAI.getGenerativeModel({
-        model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
-      });
       const prompt = `
 Kamu adalah konsultan ekspansi bisnis kuliner UMKM di Indonesia.
 Analisis kandidat lokasi cabang baru Lintang Bakso:
@@ -356,11 +417,10 @@ Berikan insight dalam format JSON murni tanpa markdown:
 }
       `.trim();
 
-      const result = await model.generateContent(prompt);
-      const text = result.response.text();
+      const text = await generateTextWithGemini(prompt);
       const match = text.match(/\{[\s\S]*\}/);
       if (match) {
-        return {
+        recommendation = {
           candidateId: numericId,
           fallback: false,
           ...JSON.parse(match[0]),
@@ -371,17 +431,27 @@ Berikan insight dalam format JSON murni tanpa markdown:
     }
   }
 
-  return {
-    candidateId: numericId,
-    fallback: true,
-    summary: `Lokasi ${candidate.label} memiliki skor ${analysis.totalScore}/100 (${analysis.label}) dengan ${analysis.nearbyCompetitors.length} kompetitor dalam radius ${radius}m.`,
-    opportunities:
-      'Aspek pelayanan dan konsistensi rasa Lintang Bakso dapat menjadi pembeda kuat dibanding warung bakso sekitar.',
-    risks:
-      'Perlu mengantisipasi persaingan harga dan visibilitas papan nama di area dengan kepadatan kuliner tinggi.',
-    fieldVerification:
-      'Verifikasi arus lalu lintas jam makan siang (12.00–14.00), ketersediaan parkir motor/mobil, serta harga sewa ruko.',
-  };
+  if (!recommendation) {
+    recommendation = {
+      candidateId: numericId,
+      fallback: true,
+      summary: `Lokasi ${candidate.label} memiliki skor ${analysis.totalScore}/100 (${analysis.label}) dengan ${analysis.nearbyCompetitors.length} kompetitor dalam radius ${radius}m.`,
+      opportunities:
+        'Aspek pelayanan dan konsistensi rasa Lintang Bakso dapat menjadi pembeda kuat dibanding warung bakso sekitar.',
+      risks:
+        'Perlu mengantisipasi persaingan harga dan visibilitas papan nama di area dengan kepadatan kuliner tinggi.',
+      fieldVerification:
+        'Verifikasi arus lalu lintas jam makan siang (12.00–14.00), ketersediaan parkir motor/mobil, serta harga sewa ruko.',
+    };
+  }
+
+  try {
+    await expansionRepository.saveAiRecommendation(numericId, recommendation);
+  } catch {
+    // Best-effort DB save
+  }
+
+  return recommendation;
 }
 
 module.exports = {

@@ -1,9 +1,18 @@
 const pool = require('../../utils/dbPool');
+const { cacheService } = require('../cache/CacheService');
 
 const VALID_ASPECTS = ['rasa', 'harga', 'pelayanan', 'tempat'];
 
 class ReviewsRepository {
   async getSummary({ aspect, startDate, endDate }) {
+    const cacheKey = `reviews:summary:${aspect || 'all'}:${startDate || 'none'}:${endDate || 'none'}`;
+    try {
+      const cached = await cacheService.get(cacheKey);
+      return JSON.parse(cached);
+    } catch {
+      // Cache miss atau Redis tidak tersedia -> lanjut query PostgreSQL
+    }
+
     const conditions = ['b.is_main = TRUE'];
     const params = [];
 
@@ -45,11 +54,10 @@ class ReviewsRepository {
     const totalReviews = row.total_reviews || 0;
     const positive = row.positive || 0;
     const negative = row.negative || 0;
-    const positivePercentage = totalReviews > 0
-      ? Number(((positive / totalReviews) * 100).toFixed(1))
-      : 0;
+    const positivePercentage =
+      totalReviews > 0 ? Number(((positive / totalReviews) * 100).toFixed(1)) : 0;
 
-    return {
+    const payload = {
       totalReviews,
       positive,
       negative,
@@ -77,6 +85,9 @@ class ReviewsRepository {
         },
       },
     };
+
+    await cacheService.set(cacheKey, JSON.stringify(payload), 3600);
+    return payload;
   }
 }
 

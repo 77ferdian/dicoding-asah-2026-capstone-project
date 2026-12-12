@@ -6,11 +6,8 @@ import plotly.graph_objects as go
 
 from .data import ASPECT_LABEL, fmt_dec, fmt_int, fmt_pct
 
-NAVY = "#14213D"
-INK = "#1F2937"
-MUTED = "#6B7280"
-GRID = "#EAEEF3"
-AXIS = "#CBD2DC"
+GRID = "rgba(127,127,127,0.25)"
+AXIS = "rgba(127,127,127,0.55)"
 ACCENT = "#1F4E79"
 POS = "#2E7D6B"
 NEG = "#C0504D"
@@ -26,14 +23,14 @@ def _layout(fig: go.Figure, height: int = 360, title: str | None = None, legend:
     fig.update_layout(
         height=height,
         margin=dict(l=8, r=8, t=52 if title else 16, b=8),
-        title=dict(text=title, x=0, xanchor="left", font=dict(size=15, color=NAVY)) if title else None,
-        font=dict(family=FONT, size=13, color=INK),
+        title=dict(text=title, x=0, xanchor="left", font=dict(size=15)) if title else None,
+        font=dict(family=FONT, size=13),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         showlegend=legend,
         legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title=None,
                     font=dict(size=12)),
-        hoverlabel=dict(bgcolor="white", bordercolor=AXIS, font=dict(family=FONT, size=13, color=INK)),
+        hoverlabel=dict(font=dict(family=FONT, size=13)),
         hovermode="closest",
         bargap=0.3,
         modebar=dict(remove=["zoom2d", "pan2d", "select2d", "lasso2d", "zoomIn2d", "zoomOut2d",
@@ -46,7 +43,7 @@ def _layout(fig: go.Figure, height: int = 360, title: str | None = None, legend:
 
 def empty_note(fig: go.Figure, text: str) -> go.Figure:
     fig.add_annotation(text=text, xref="paper", yref="paper", x=0.5, y=0.5, showarrow=False,
-                       font=dict(size=14, color=MUTED))
+                       font=dict(size=14))
     return fig
 
 
@@ -81,7 +78,7 @@ def stacked_sentiment(df: pd.DataFrame, selected_key=None, mode: str = "Jumlah",
         fig.update_yaxes(title_text=f"Jumlah {unit}")
         fig.add_trace(go.Scatter(
             x=labels, y=df["mention"], mode="text", text=[fmt_int(v) if v else "" for v in df["mention"]],
-            textposition="top center", showlegend=False, hoverinfo="skip", textfont=dict(size=12, color=MUTED),
+            textposition="top center", showlegend=False, hoverinfo="skip", textfont=dict(size=12),
         ))
     fig.update_xaxes(type="category", categoryorder="array", categoryarray=labels)
     _layout(fig, height, title)

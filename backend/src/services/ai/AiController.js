@@ -1,6 +1,9 @@
 const AiService = require('./AiService');
+const AiChatRepository = require('./AiChatRepository');
 const InvariantError = require('../../exceptions/InvariantError');
+const { generateChatFallback } = require('../../utils/geminiClient');
 
+const aiChatRepository = new AiChatRepository();
 const VALID_ASPECTS = ['rasa', 'harga', 'pelayanan', 'tempat'];
 const FASTAPI_ML_URL = process.env.FASTAPI_ML_URL || 'http://localhost:8000';
 const FASTAPI_API_KEY = process.env.FASTAPI_API_KEY || '';
@@ -19,7 +22,7 @@ async function proxyToFastApi(path, method = 'GET', body = null) {
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(30000),
     });
-  } catch (err) {
+  } catch {
     const serviceErr = new Error('Layanan AI (FastAPI) sedang tidak tersedia.');
     serviceErr.statusCode = 503;
     throw serviceErr;
@@ -113,10 +116,32 @@ const postChat = async (req, res, next) => {
       );
     }
 
-    const data = await proxyToFastApi('/chat', 'POST', {
-      question: question.trim(),
-      ...(aspect ? { aspect } : {}),
-      ...(timeRange ? { timeRange } : {}),
+    const trimmedQuestion = question.trim();
+    let data;
+    try {
+      data = await proxyToFastApi('/chat', 'POST', {
+        question: trimmedQuestion,
+        ...(aspect ? { aspect } : {}),
+        ...(timeRange ? { timeRange } : {}),
+      });
+    } catch (proxyErr) {
+      if (proxyErr.statusCode === 503 && (process.env.LLM_API_KEY || process.env.GEMINI_API_KEY)) {
+        data = await generateChatFallback({
+          question: trimmedQuestion,
+          aspect: aspect || null,
+          timeRange: timeRange || 'all',
+        });
+      } else {
+        throw proxyErr;
+      }
+    }
+
+    await aiChatRepository.saveTurn({
+      userId: req.userId,
+      question: trimmedQuestion,
+      aspect: aspect || null,
+      timeRange: timeRange || null,
+      responseData: data,
     });
 
     return res.status(200).json({
@@ -128,9 +153,22 @@ const postChat = async (req, res, next) => {
   }
 };
 
+const getChatHistory = async (req, res, next) => {
+  try {
+    const history = await aiChatRepository.getHistoryByUser(req.userId, 30);
+    return res.status(200).json({
+      status: 'success',
+      data: history,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   postInsights,
   postChat,
+  getChatHistory,
   getMlHealth,
   predictAspect,
   predictSentiment,

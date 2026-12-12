@@ -8,34 +8,38 @@ CSS = """
   .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1240px;}
   #MainMenu {visibility: hidden;} footer {visibility: hidden;}
   header[data-testid="stHeader"] {background: transparent;}
-  h1 {font-weight: 650; letter-spacing: -0.02em; color: #14213D; font-size: 2rem; margin-bottom: .2rem;}
-  h2, h3 {font-weight: 620; letter-spacing: -0.01em; color: #14213D;}
-  .subtitle {color: #5B6574; font-size: 1.02rem; margin-bottom: 1.4rem; line-height: 1.5;}
-  .section {margin: 1.8rem 0 .2rem 0; font-size: 1.15rem; font-weight: 640; color: #14213D;}
-  .section-sub {color: #6B7280; font-size: .92rem; margin-bottom: .6rem; line-height: 1.5;}
-  .kpi {background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 10px; padding: 16px 18px;
-        box-shadow: 0 1px 2px rgba(20,33,61,.04); height: 100%;}
-  .kpi-label {font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: #6B7280; font-weight: 600;}
-  .kpi-value {font-size: 1.85rem; font-weight: 650; color: #14213D; line-height: 1.25; margin-top: 2px;}
-  .kpi-note {font-size: .8rem; color: #6B7280; margin-top: 2px; line-height: 1.35;}
-  .card {background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 10px; padding: 14px 18px;
-         box-shadow: 0 1px 2px rgba(20,33,61,.04); height: 100%;}
-  .card-title {font-weight: 640; color: #1F4E79; font-size: .9rem; margin-bottom: 4px;}
-  .card-text {color: #374151; font-size: .93rem; line-height: 1.55;}
-  .callout {border-left: 3px solid #1F4E79; background: #F4F7FB; padding: 11px 16px; border-radius: 4px;
-            color: #2B3544; font-size: .92rem; line-height: 1.55; margin: .5rem 0 1rem 0;}
-  .callout.warn {border-left-color: #B7791F; background: #FBF6EC;}
-  .crumb {font-size: .95rem; color: #374151; margin: .2rem 0 .8rem 0;}
-  .crumb b {color: #14213D;}
-  .brand-name {font-size: 1.25rem; font-weight: 680; color: #14213D; letter-spacing: -0.01em;}
-  .brand-sub {font-size: .82rem; color: #6B7280; margin-bottom: .8rem; line-height: 1.4;}
-  .review-meta {font-size: .8rem; color: #6B7280; margin-bottom: 4px;}
+  h1 {font-weight: 650; letter-spacing: -0.02em; color: var(--text-color); font-size: 2rem; margin-bottom: .2rem;}
+  h2, h3 {font-weight: 620; letter-spacing: -0.01em; color: var(--text-color);}
+  .subtitle, .section-sub, .kpi-label, .kpi-note, .brand-sub, .review-meta {
+    color: var(--text-color); opacity: .75;
+  }
+  .subtitle {font-size: 1.02rem; margin-bottom: 1.4rem; line-height: 1.5;}
+  .section {margin: 1.8rem 0 .2rem 0; font-size: 1.15rem; font-weight: 640; color: var(--text-color);}
+  .section-sub {font-size: .92rem; margin-bottom: .6rem; line-height: 1.5;}
+  .kpi {background: var(--secondary-background-color); border: 1px solid rgba(127,127,127,.3);
+        border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(0,0,0,.12); height: 100%;}
+  .kpi-label {font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 600;}
+  .kpi-value {font-size: 1.85rem; font-weight: 650; color: var(--text-color); line-height: 1.25; margin-top: 2px;}
+  .kpi-note {font-size: .8rem; margin-top: 2px; line-height: 1.35;}
+  .card {background: var(--secondary-background-color); border: 1px solid rgba(127,127,127,.3);
+         border-radius: 10px; padding: 14px 18px; box-shadow: 0 1px 2px rgba(0,0,0,.12); height: 100%;}
+  .card-title {font-weight: 640; color: var(--primary-color); font-size: .9rem; margin-bottom: 4px;}
+  .card-text {color: var(--text-color); font-size: .93rem; line-height: 1.55;}
+  .callout {border-left: 3px solid var(--primary-color); background: var(--secondary-background-color);
+            padding: 11px 16px; border-radius: 4px; color: var(--text-color); font-size: .92rem;
+            line-height: 1.55; margin: .5rem 0 1rem 0;}
+  .callout.warn {border-left-color: var(--primary-color);}
+  .crumb {font-size: .95rem; color: var(--text-color); margin: .2rem 0 .8rem 0;}
+  .crumb b {color: var(--text-color);}
+  .brand-name {font-size: 1.25rem; font-weight: 680; color: var(--text-color); letter-spacing: -0.01em;}
+  .brand-sub {font-size: .82rem; margin-bottom: .8rem; line-height: 1.4;}
+  .review-meta {font-size: .8rem; margin-bottom: 4px;}
   .pill {display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .75rem; margin: 0 4px 2px 0;
-         border: 1px solid #D5DAE1; color: #374151; background: #F7F9FC;}
+         border: 1px solid rgba(127,127,127,.35); color: var(--text-color); background: rgba(127,127,127,.12);}
   .pill.pos {background: #E8F3EF; border-color: #BBD9CE; color: #1F5E4D;}
   .pill.neg {background: #F9ECEB; border-color: #E6BFBC; color: #8E3430;}
-  .pill.unc {background: #EFF1F4; border-color: #D5DAE1; color: #4B5563;}
-  div[data-testid="stSidebar"] {border-right: 1px solid #E3E8EF;}
+  .pill.unc {background: rgba(127,127,127,.16); border-color: rgba(127,127,127,.35); color: var(--text-color);}
+  div[data-testid="stSidebar"] {border-right: 1px solid rgba(127,127,127,.3);}
 </style>
 """
 
@@ -47,7 +51,7 @@ def inject_css() -> None:
 # --------------------------------------------------------------------------- pembungkus lintas versi Streamlit
 def plot(fig, key: str | None = None, selectable: bool = False):
     """Tampilkan grafik Plotly; opsional mengembalikan event klik titik."""
-    kwargs = {"theme": None, "key": key}
+    kwargs = {"theme": "streamlit", "key": key}
     if selectable:
         kwargs.update(on_select="rerun", selection_mode="points")
     try:
