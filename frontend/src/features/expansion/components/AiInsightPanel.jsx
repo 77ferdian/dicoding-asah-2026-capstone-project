@@ -11,9 +11,9 @@ import { useInsight } from '../hooks/useInsight';
 
 const COOLDOWN_S = 10;
 
-export default function AiInsightPanel({ candidateId, radius = 1000 }) {
+export default function AiInsightPanel({ candidateId, radius = 1000, savedInsight = null }) {
   const mutation = useInsight();
-  const [insight, setInsight] = useState(null);
+  const [insight, setInsight] = useState(savedInsight);
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -24,15 +24,18 @@ export default function AiInsightPanel({ candidateId, radius = 1000 }) {
   }, [cooldown]);
 
   useEffect(() => {
-    setInsight(null);
+    setInsight(savedInsight || null);
     setErrorMsg('');
-  }, [candidateId]);
+  }, [candidateId, radius, savedInsight]);
 
   const handleGenerate = async () => {
     if (!candidateId || cooldown > 0 || mutation.isPending) return;
     setErrorMsg('');
     try {
-      const result = await mutation.mutateAsync({ candidateId, payload: { radius } });
+      const result = await mutation.mutateAsync({
+        candidateId,
+        payload: { radius, forceRefresh: Boolean(insight) },
+      });
       setInsight(result);
       setCooldown(COOLDOWN_S);
     } catch (err) {
@@ -110,11 +113,18 @@ export default function AiInsightPanel({ candidateId, radius = 1000 }) {
 
                 {insight && !mutation.isPending && (
                   <div className="space-y-3">
-                    {insight.fallback && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {insight.cached && (
+                        <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
+                          ✓ Tersimpan (tanpa potong kuota API)
+                        </span>
+                      )}
+                      {insight.fallback && (
                         <span className="text-[10px] bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-semibold">
                           ⚡ Ringkasan otomatis (tanpa AI — kuota LLM penuh)
                         </span>
-          )}
+                      )}
+                    </div>
                         {[
                           { key: 'summary', icon: '📊', title: 'Ringkasan' },
                           { key: 'opportunities', icon: '🌟', title: 'Peluang' },
@@ -137,4 +147,5 @@ export default function AiInsightPanel({ candidateId, radius = 1000 }) {
                     AiInsightPanel.propTypes = {
                       candidateId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
                     radius: PropTypes.number,
+                    savedInsight: PropTypes.object,
 };

@@ -24,6 +24,7 @@ function createRateLimiter({
       return res.status(429).json({
         status: 'fail',
         message,
+        retryAfterSeconds: retryAfterSec,
       });
     }
 

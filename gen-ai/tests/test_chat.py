@@ -266,9 +266,11 @@ def test_chat_feedback_helpful_bool_wajib(client):
     assert r.status_code == 422
 
 
-def test_chat_feedback_log_gagal_tetap_200(client, monkeypatch):
-    # Path ke direktori tidak writable
-    monkeypatch.setenv("CHAT_FEEDBACK_LOG_PATH", "/proc/cannot-write/chat_feedback.jsonl")
+def test_chat_feedback_log_gagal_tetap_200(client, monkeypatch, tmp_path):
+    # Path ke lokasi tidak valid lintas OS (parent berupa file, bukan direktori)
+    blocker = tmp_path / "not_a_dir"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("CHAT_FEEDBACK_LOG_PATH", str(blocker / "chat_feedback.jsonl"))
     payload = {
         "question": "Pertanyaan apa?",
         "intent": "tanya_sentimen",

@@ -1,6 +1,7 @@
 const { ApifyClient } = require('apify-client');
 const NotFoundError = require('../../exceptions/NotFoundError');
 const ExpansionRepository = require('./ExpansionRepository');
+const pool = require('../../utils/dbPool');
 const { cacheService } = require('../cache/CacheService');
 const { generateTextWithGemini } = require('../../utils/geminiClient');
 
@@ -18,12 +19,67 @@ const DEFAULT_WEIGHTS = {
 
 const MAIN_BUSINESS = {
   id: 'lb-main',
-  name: 'Lintang Bakso (Pusat)',
-  lat: -7.2575,
-  lng: 112.7521,
-  rating: 4.5,
-  reviewCount: 312,
+  placeId: 'ChIJHzk2Xk_71y0RP_-DtaUrqB8',
+  name: 'Bakso Lintang (Pusat)',
+  address: 'Jl. Ketintang Madya II No.1B, Karah, Kec. Jambangan, Surabaya, Jawa Timur 60232',
+  lat: -7.3175289,
+  lng: 112.722269,
+  rating: 4.7,
+  reviewCount: 1800,
 };
+
+const FALLBACK_COMPETITORS = [
+  {
+    id: 'ChIJy0Sdzr371y0Rna2cPzA1jbQ',
+    placeId: 'ChIJy0Sdzr371y0Rna2cPzA1jbQ',
+    name: 'Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris',
+    address: 'Jl. Darmokali No.1E, Darmo, Kec. Wonokromo, Surabaya, Jawa Timur 60241',
+    lat: -7.2926469,
+    lng: 112.7417471,
+    rating: 4.6,
+    reviewCount: 1950,
+  },
+  {
+    id: 'ChIJl97saQz81y0RLkToSynTwVU',
+    placeId: 'ChIJl97saQz81y0RLkToSynTwVU',
+    name: 'Bakso Pratama',
+    address: 'Jl. Raya Dukuh Kupang Barat No.111A, Dukuh Kupang, Kec. Dukuhpakis, Surabaya, Jawa Timur 60189',
+    lat: -7.2842517,
+    lng: 112.7082558,
+    rating: 4.6,
+    reviewCount: 2729,
+  },
+  {
+    id: 'ChIJ8Z0YKhL81y0R8grZSjIIflU',
+    placeId: 'ChIJ8Z0YKhL81y0R8grZSjIIflU',
+    name: 'Bakso Omen Again',
+    address: 'Jl. Raya Darmo Baru Barat No.19-I, Sonokwijenan, Kec. Sukomanunggal, Surabaya, Jawa Timur 60189',
+    lat: -7.2843461,
+    lng: 112.7005948,
+    rating: 4.6,
+    reviewCount: 1950,
+  },
+  {
+    id: 'ChIJdStktFj51y0RBYutK2lYa6I',
+    placeId: 'ChIJdStktFj51y0RBYutK2lYa6I',
+    name: 'Bakso So\'un & Mie Ayam "Mojopahit"',
+    address: 'Jl. Anjasmoro No.5b, Sawahan, Kec. Sawahan, Surabaya, Jawa Timur 60251',
+    lat: -7.259215,
+    lng: 112.7316017,
+    rating: 4.6,
+    reviewCount: 1950,
+  },
+  {
+    id: 'ChIJ3_Wqt2371y0R4DMeW-VeAGU',
+    placeId: 'ChIJ3_Wqt2371y0R4DMeW-VeAGU',
+    name: 'Bakso Mas Roy',
+    address: 'Jl. Dr. Ir. H. Soekarno, Klampis Ngasem, Kec. Sukolilo, Surabaya, Jawa Timur 60117',
+    lat: -7.2922527,
+    lng: 112.781058,
+    rating: 3.7,
+    reviewCount: 3594,
+  },
+];
 
 let candidatesStore = [
   { id: 1, label: 'Jl. Gubeng Raya No. 10', lat: -7.265, lng: 112.751, addedAt: '2026-11-24T10:00:00Z' },
@@ -59,12 +115,22 @@ function normalizeWeights(customWeights) {
 }
 
 async function geocodeAddress(query) {
-  const cacheKey = `expansion:geocode:${query.toLowerCase()}`;
+  const cacheKey = `expansion:geocode:${query.trim().toLowerCase()}`;
   try {
     const cached = await cacheService.get(cacheKey);
     return JSON.parse(cached);
   } catch {
-    // Cache miss -> panggil Google Places API
+    // Redis miss -> cek PostgreSQL ai_cache
+  }
+
+  try {
+    const dbCached = await expansionRepository.getPersistentCache(cacheKey);
+    if (Array.isArray(dbCached)) {
+      await cacheService.set(cacheKey, JSON.stringify(dbCached), 86400);
+      return dbCached;
+    }
+  } catch {
+    // DB miss -> panggil Google Places API
   }
 
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
@@ -100,7 +166,12 @@ async function geocodeAddress(query) {
     lng: place.location?.longitude,
   }));
 
-  await cacheService.set(cacheKey, JSON.stringify(results), 1800);
+  await cacheService.set(cacheKey, JSON.stringify(results), 86400);
+  try {
+    await expansionRepository.setPersistentCache(cacheKey, results, 30 * 86400);
+  } catch {
+    // Best-effort DB cache
+  }
   return results;
 }
 
@@ -164,6 +235,26 @@ async function scrapePlaceReviews(placeIds, maxReviews = 50) {
     return [];
   }
 
+  const sortedIds = [...placeIds].map(String).sort().join(',');
+  const cacheKey = `expansion:apify:${sortedIds}:${maxReviews}`;
+
+  try {
+    const cached = await cacheService.get(cacheKey);
+    return JSON.parse(cached);
+  } catch {
+    // Redis miss -> cek PostgreSQL ai_cache
+  }
+
+  try {
+    const dbCached = await expansionRepository.getPersistentCache(cacheKey);
+    if (Array.isArray(dbCached)) {
+      await cacheService.set(cacheKey, JSON.stringify(dbCached), 86400);
+      return dbCached;
+    }
+  } catch {
+    // DB miss -> jalankan Apify Actor
+  }
+
   const client = new ApifyClient({ token });
   const input = {
     placeIds,
@@ -177,36 +268,140 @@ async function scrapePlaceReviews(placeIds, maxReviews = 50) {
 
   const run = await client.actor(APIFY_ACTOR_ID).call(input);
   const { items } = await client.dataset(run.defaultDatasetId).listItems();
-  return items || [];
+  const resultItems = items || [];
+
+  await cacheService.set(cacheKey, JSON.stringify(resultItems), 86400);
+  try {
+    await expansionRepository.setPersistentCache(cacheKey, resultItems, 7 * 86400);
+  } catch {
+    // Best-effort DB cache
+  }
+
+  return resultItems;
+}
+
+async function fetchPlaceDetailsById(placeId) {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+  if (!apiKey || !placeId) return null;
+
+  const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=id`, {
+    method: 'GET',
+    headers: {
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,rating,userRatingCount',
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Google Places Details error: ${res.status}`);
+  }
+  const place = await res.json();
+  if (!place?.location?.latitude || !place?.location?.longitude) return null;
+
+  return {
+    id: 'lb-main',
+    placeId: place.id || placeId,
+    name: place.displayName?.text ? `${place.displayName.text} (Pusat)` : MAIN_BUSINESS.name,
+    address: place.formattedAddress || MAIN_BUSINESS.address,
+    lat: place.location.latitude,
+    lng: place.location.longitude,
+    rating: place.rating || MAIN_BUSINESS.rating,
+    reviewCount: place.userRatingCount || MAIN_BUSINESS.reviewCount,
+    source: 'google_places_api',
+  };
+}
+
+async function resolveMainBusiness() {
+  let dbPlaceId = MAIN_BUSINESS.placeId;
+  let dbFallback = null;
+
+  try {
+    const res = await pool.query(
+      `SELECT place_id, name, address, lat::float AS lat, lng::float AS lng,
+              rating::float AS rating, reviews_count
+       FROM silver.businesses
+       WHERE is_main = TRUE
+       LIMIT 1`
+    );
+    if (res.rows.length > 0) {
+      const row = res.rows[0];
+      if (row.place_id) dbPlaceId = row.place_id;
+      dbFallback = {
+        id: 'lb-main',
+        placeId: dbPlaceId,
+        name: row.name ? `${row.name} (Pusat)` : MAIN_BUSINESS.name,
+        address: row.address || MAIN_BUSINESS.address,
+        lat: Number.isFinite(row.lat) ? row.lat : MAIN_BUSINESS.lat,
+        lng: Number.isFinite(row.lng) ? row.lng : MAIN_BUSINESS.lng,
+        rating: row.rating || MAIN_BUSINESS.rating,
+        reviewCount: row.reviews_count || MAIN_BUSINESS.reviewCount,
+        source: 'database',
+      };
+    }
+  } catch {
+    // Abaikan jika koneksi DB belum siap, lanjut ke Google Places API
+  }
+
+  // Prioritaskan koordinat, alamat, rating & jumlah ulasan real-time dari Google Places API
+  try {
+    const livePlace = await fetchPlaceDetailsById(dbPlaceId);
+    if (livePlace) return livePlace;
+  } catch (err) {
+    console.warn('Google Places Details fallback ke DB/konstanta:', err.message);
+  }
+
+  return dbFallback || MAIN_BUSINESS;
 }
 
 async function getMapData() {
-  const cacheKey = 'expansion:map-data';
+  const cacheKey = 'expansion:map-data:v3';
   try {
     const cached = await cacheService.get(cacheKey);
     return JSON.parse(cached);
   } catch {
-    // Cache miss -> query Places API
+    // Redis miss -> cek PostgreSQL ai_cache
   }
+
+  try {
+    const dbCached = await expansionRepository.getPersistentCache(cacheKey);
+    if (dbCached?.mainBusiness && Array.isArray(dbCached.competitors)) {
+      await cacheService.set(cacheKey, JSON.stringify(dbCached), 21600);
+      return dbCached;
+    }
+  } catch {
+    // DB miss -> panggil Google Places API
+  }
+
+  const mainBusiness = await resolveMainBusiness();
+  const isMainSelf = (c) =>
+    c.placeId === mainBusiness.placeId ||
+    c.id === mainBusiness.placeId ||
+    String(c.name || '').trim().toLowerCase() === 'bakso lintang';
 
   let competitors = [];
   try {
-    competitors = await searchNearbyCompetitors(MAIN_BUSINESS.lat, MAIN_BUSINESS.lng, 2000);
+    const rawNearby = await searchNearbyCompetitors(mainBusiness.lat, mainBusiness.lng, 2500);
+    competitors = rawNearby.filter((c) => !isMainSelf(c));
   } catch (err) {
-    console.warn('Fallback ke mock kompetitor karena Google Places error:', err.message);
-    competitors = [
-      { id: 'c1', name: 'Bakso Malang Cak Eko', lat: -7.262, lng: 112.748, rating: 4.1, reviewCount: 189, strengthScore: Math.round(189 * 4.1), distanceM: 620 },
-      { id: 'c2', name: 'Bakso Solo Pak Budi', lat: -7.253, lng: 112.757, rating: 4.3, reviewCount: 274, strengthScore: Math.round(274 * 4.3), distanceM: 480 },
-      { id: 'c3', name: 'Warung Bakso Pak Jarwo', lat: -7.26, lng: 112.756, rating: 3.7, reviewCount: 95, strengthScore: Math.round(95 * 3.7), distanceM: 740 },
-    ];
+    console.warn('Fallback ke data kompetitor terverifikasi karena Google Places error:', err.message);
+    competitors = FALLBACK_COMPETITORS.map((c) => ({
+      ...c,
+      strengthScore: Math.round(c.reviewCount * c.rating),
+      distanceM: haversineDistanceMeters(mainBusiness.lat, mainBusiness.lng, c.lat, c.lng),
+    }));
   }
 
   const payload = {
-    mainBusiness: MAIN_BUSINESS,
+    mainBusiness,
     existingBranches: [],
     competitors,
   };
-  await cacheService.set(cacheKey, JSON.stringify(payload), 1800);
+  await cacheService.set(cacheKey, JSON.stringify(payload), 21600);
+  try {
+    await expansionRepository.setPersistentCache(cacheKey, payload, 7 * 86400);
+  } catch {
+    // Best-effort DB cache
+  }
   return payload;
 }
 
@@ -220,7 +415,6 @@ async function listCandidates(userId = null) {
 }
 
 async function addCandidate({ userId = null, label, lat, lng, placeId = null }) {
-  await cacheService.delete('expansion:map-data');
   try {
     return await expansionRepository.addCandidate({ userId, label, lat, lng, placeId });
   } catch {
@@ -247,7 +441,6 @@ async function findCandidate(id, userId = null) {
 
 async function deleteCandidate(id, userId = null) {
   const numericId = Number(id);
-  await cacheService.delete('expansion:map-data');
   try {
     const deleted = await expansionRepository.deleteCandidate(numericId, userId);
     if (!deleted) {
@@ -265,7 +458,7 @@ async function deleteCandidate(id, userId = null) {
 
 async function analyzeCandidate(
   id,
-  { userId = null, radius = 1000, weights = null, supportingFactors = [] } = {}
+  { userId = null, radius = 1000, weights = null, supportingFactors = [], forceRefresh = false } = {}
 ) {
   const numericId = Number(id);
   const candidate = await findCandidate(numericId, userId);
@@ -273,11 +466,45 @@ async function analyzeCandidate(
     throw new NotFoundError('Kandidat tidak ditemukan.');
   }
 
-  let nearbyCompetitors = [];
-  try {
-    nearbyCompetitors = await searchNearbyCompetitors(candidate.lat, candidate.lng, radius);
-  } catch (err) {
-    console.warn('Nearby search fallback:', err.message);
+  const nearbyCacheKey = `expansion:nearby:${numericId}:${radius}`;
+  let nearbyCompetitors = null;
+  let savedInsight = null;
+  let fromCache = false;
+
+  if (!forceRefresh) {
+    try {
+      const cachedNearby = await cacheService.get(nearbyCacheKey);
+      nearbyCompetitors = JSON.parse(cachedNearby);
+      fromCache = true;
+    } catch {
+      // Redis miss -> cek gold.expansion_analyses
+    }
+
+    try {
+      const existing = await expansionRepository.getLatestAnalysis(numericId, radius, 7);
+      if (existing) {
+        if (!Array.isArray(nearbyCompetitors) && Array.isArray(existing.nearby_competitors)) {
+          nearbyCompetitors = existing.nearby_competitors;
+          fromCache = true;
+          await cacheService.set(nearbyCacheKey, JSON.stringify(nearbyCompetitors), 86400);
+        }
+        if (existing.ai_recommendation) {
+          savedInsight = { ...existing.ai_recommendation, cached: true };
+        }
+      }
+    } catch {
+      // DB miss -> lanjut panggil Places API bila nearbyCompetitors belum ada
+    }
+  }
+
+  if (!Array.isArray(nearbyCompetitors)) {
+    nearbyCompetitors = [];
+    try {
+      nearbyCompetitors = await searchNearbyCompetitors(candidate.lat, candidate.lng, radius);
+      await cacheService.set(nearbyCacheKey, JSON.stringify(nearbyCompetitors), 86400);
+    } catch (err) {
+      console.warn('Nearby search fallback:', err.message);
+    }
   }
 
   nearbyCompetitors = nearbyCompetitors
@@ -324,6 +551,8 @@ async function analyzeCandidate(
     supportingBonus,
     label,
     strongestCompetitor,
+    cached: fromCache,
+    savedInsight,
     breakdown: [
       { key: 'demand', label: 'Potensi permintaan', score: demand, weight: normalizedWeights.demand },
       { key: 'competitorPressure', label: 'Tekanan kompetitor', score: competitorPressure, weight: normalizedWeights.competitorPressure },
@@ -362,11 +591,33 @@ async function compareCandidates(ids, { userId = null, radius = 1000, weights = 
   return results;
 }
 
-async function generateInsight(id, { userId = null, radius = 1000 } = {}) {
+async function generateInsight(id, { userId = null, radius = 1000, forceRefresh = false } = {}) {
   const numericId = Number(id);
   const candidate = await findCandidate(numericId, userId);
   if (!candidate) {
     throw new NotFoundError('Kandidat tidak ditemukan.');
+  }
+
+  const insightCacheKey = `expansion:insight:${numericId}:${radius}`;
+
+  if (!forceRefresh) {
+    try {
+      const cached = await cacheService.get(insightCacheKey);
+      return { ...JSON.parse(cached), cached: true };
+    } catch {
+      // Redis miss -> cek PostgreSQL gold.expansion_analyses
+    }
+
+    try {
+      const existing = await expansionRepository.getLatestAnalysis(numericId, radius, 7);
+      if (existing?.ai_recommendation) {
+        const persisted = { ...existing.ai_recommendation, cached: true };
+        await cacheService.set(insightCacheKey, JSON.stringify(persisted), 86400);
+        return persisted;
+      }
+    } catch {
+      // DB miss -> generate baru via Apify + Gemini
+    }
   }
 
   const analysis = await analyzeCandidate(numericId, { userId, radius });
@@ -423,6 +674,7 @@ Berikan insight dalam format JSON murni tanpa markdown:
         recommendation = {
           candidateId: numericId,
           fallback: false,
+          cached: false,
           ...JSON.parse(match[0]),
         };
       }
@@ -435,6 +687,7 @@ Berikan insight dalam format JSON murni tanpa markdown:
     recommendation = {
       candidateId: numericId,
       fallback: true,
+      cached: false,
       summary: `Lokasi ${candidate.label} memiliki skor ${analysis.totalScore}/100 (${analysis.label}) dengan ${analysis.nearbyCompetitors.length} kompetitor dalam radius ${radius}m.`,
       opportunities:
         'Aspek pelayanan dan konsistensi rasa Lintang Bakso dapat menjadi pembeda kuat dibanding warung bakso sekitar.',
@@ -445,8 +698,9 @@ Berikan insight dalam format JSON murni tanpa markdown:
     };
   }
 
+  await cacheService.set(insightCacheKey, JSON.stringify(recommendation), 86400);
   try {
-    await expansionRepository.saveAiRecommendation(numericId, recommendation);
+    await expansionRepository.saveAiRecommendation(numericId, recommendation, radius);
   } catch {
     // Best-effort DB save
   }

@@ -17,10 +17,18 @@ const errorHandler = (err, req, res, next) => {
   }
 
   const statusCode = err.statusCode || err.status;
+  const retryAfterNum = Number(err.retryAfter);
+  const hasRetryAfter = Number.isFinite(retryAfterNum) && retryAfterNum > 0;
+
+  if (hasRetryAfter) {
+    res.setHeader('Retry-After', String(Math.ceil(retryAfterNum)));
+  }
+
   if (statusCode && statusCode >= 400 && statusCode < 500) {
     return res.status(statusCode).json({
       status: 'fail',
       message: err.message || 'Permintaan tidak valid.',
+      ...(hasRetryAfter ? { retryAfterSeconds: Math.ceil(retryAfterNum) } : {}),
     });
   }
 
@@ -28,6 +36,7 @@ const errorHandler = (err, req, res, next) => {
     return res.status(503).json({
       status: 'error',
       message: err.message || 'Layanan AI sedang tidak tersedia. Coba lagi nanti.',
+      ...(hasRetryAfter ? { retryAfterSeconds: Math.ceil(retryAfterNum) } : {}),
     });
   }
 

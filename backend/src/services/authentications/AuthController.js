@@ -36,8 +36,18 @@ const putAuthentication = async (req, res, next) => {
     const { refreshToken } = req.body;
 
     await authRepository.verifyRefreshToken(refreshToken);
-    const { userId } = tokenManager.verifyRefreshToken(refreshToken);
-    const accessToken = tokenManager.generateAccessToken({ userId });
+
+    let decoded;
+    try {
+      decoded = tokenManager.verifyRefreshToken(refreshToken);
+    } catch (verifyErr) {
+      if (verifyErr.expired) {
+        await authRepository.deleteRefreshToken(refreshToken);
+      }
+      throw verifyErr;
+    }
+
+    const accessToken = tokenManager.generateAccessToken({ userId: decoded.userId });
 
     return res.status(200).json({
       status: 'success',

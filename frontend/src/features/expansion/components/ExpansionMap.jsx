@@ -36,8 +36,8 @@ const MAP_CONTAINER_STYLE = {
 };
 
 const DEFAULT_CENTER = {
-  lat: -7.2575,
-  lng: 112.7521,
+  lat: -7.3175289,
+  lng: 112.722269,
 };
 
 function createSvgPin(color) {
@@ -121,15 +121,17 @@ export default function ExpansionMap({
     mapRef.current = map;
   }, []);
 
-  // Pindahkan pusat peta ketika kandidat dipilih atau lokasi baru dipilih dari pencarian
+  // Pindahkan pusat peta ketika kandidat dipilih, lokasi baru dipilih, atau data UMKM utama pertama kali dimuat
   useEffect(() => {
     if (!mapRef.current) return;
     if (pendingLatLng) {
       mapRef.current.panTo({ lat: pendingLatLng.lat, lng: pendingLatLng.lng });
     } else if (selectedCandidate) {
       mapRef.current.panTo({ lat: selectedCandidate.lat, lng: selectedCandidate.lng });
+    } else if (main?.lat && main?.lng) {
+      mapRef.current.panTo({ lat: main.lat, lng: main.lng });
     }
-  }, [pendingLatLng, selectedCandidate]);
+  }, [pendingLatLng, selectedCandidate, main?.lat, main?.lng]);
 
   const handleMapClick = useCallback(
     (e) => {
@@ -258,9 +260,17 @@ export default function ExpansionMap({
                     position={{ lat: activeInfo.data.lat, lng: activeInfo.data.lng }}
                     onCloseClick={() => setActiveInfo(null)}
                   >
-                    <div className="text-xs min-w-[160px]">
+                    <div className="text-xs min-w-[180px] max-w-[230px]">
                       <strong className="text-orange-600">🍜 {activeInfo.data.name}</strong>
                       <br />⭐ {activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan
+                      {activeInfo.data.address && (
+                        <>
+                          <br />
+                          <span className="text-[10px] text-slate-600 leading-snug">
+                            📍 {activeInfo.data.address}
+                          </span>
+                        </>
+                      )}
                       <br />
                       <span className="text-slate-500">
                         {activeInfo.type === 'main' ? 'Cabang Utama' : 'Cabang Eksisting'}
