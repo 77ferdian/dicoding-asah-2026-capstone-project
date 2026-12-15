@@ -190,7 +190,11 @@ function ExpansionPageInner() {
       <ScoreCard score={analysisData?.totalScore} loading={analysisQuery.isFetching} />
       <ScoreBreakdown breakdown={analysisData?.breakdown} loading={analysisQuery.isFetching} />
       <AspectGapChart aspectGap={analysisData?.aspectGap} loading={analysisQuery.isFetching} />
-      <AiInsightPanel candidateId={selectedCandidateId} radius={radius} />
+      <AiInsightPanel
+        candidateId={selectedCandidateId}
+        radius={radius}
+        savedInsight={analysisData?.savedInsight || null}
+      />
       <Disclaimer />
     </div>
   );

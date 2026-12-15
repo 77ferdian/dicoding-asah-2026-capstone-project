@@ -21,13 +21,20 @@ export default function CompetitorBarChart({ mainBusiness, competitors = [] }) {
     ...competitors.map((c) => ({ ...c, isMain: false })),
   ];
 
-  const chartData = allBusinesses.map((b) => ({
-    name: b.name,
-    positiveRatio: b.positivePercentage || 0,
-    rating: b.rating || 0,
-    totalReviews: b.totalReviews || 0,
-    isMain: b.isMain,
-  }));
+  const chartData = allBusinesses.map((b) => {
+    const rawName = String(b.name || '');
+    const shortName = rawName.length > 26 ? `${rawName.slice(0, 24)}…` : rawName;
+    return {
+      name: rawName,
+      shortName,
+      positiveRatio: b.positivePercentage || 0,
+      rating: b.rating || 0,
+      totalReviews: b.totalReviews || 0,
+      isMain: b.isMain,
+    };
+  });
+
+  const chartHeight = Math.max(280, chartData.length * 52);
 
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
@@ -55,13 +62,13 @@ export default function CompetitorBarChart({ mainBusiness, competitors = [] }) {
         </p>
       </div>
 
-      <div className="h-64 w-full">
+      <div className="w-full" style={{ height: `${chartHeight}px` }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
             layout="vertical"
-            margin={{ top: 10, right: 30, left: 20, bottom: 5 }}
-            barCategoryGap={18}
+            margin={{ top: 10, right: 30, left: 10, bottom: 5 }}
+            barCategoryGap="24%"
           >
             <CartesianGrid
               strokeDasharray="3 3"
@@ -78,14 +85,15 @@ export default function CompetitorBarChart({ mainBusiness, competitors = [] }) {
             />
             <YAxis
               type="category"
-              dataKey="name"
+              dataKey="shortName"
               axisLine={false}
               tickLine={false}
-              width={120}
+              interval={0}
+              width={185}
               tick={{ fill: isDark ? '#cbd5e1' : '#475569', fontSize: 12, fontWeight: 600 }}
             />
             <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="positiveRatio" radius={[0, 8, 8, 0]}>
+            <Bar dataKey="positiveRatio" barSize={20} radius={[0, 8, 8, 0]}>
               {chartData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}

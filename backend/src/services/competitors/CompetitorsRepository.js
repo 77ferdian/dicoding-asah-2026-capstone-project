@@ -1,23 +1,95 @@
 const pool = require('../../utils/dbPool');
 const { cacheService } = require('../cache/CacheService');
 
-const CACHE_KEY = 'competitors:benchmarking';
+const CACHE_KEY = 'competitors:benchmarking:v3';
+
+async function fetchPlaceMetaFromGoogle(placeId) {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+  if (!apiKey || !placeId) return null;
+
+  const res = await fetch(
+    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=id`,
+    {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask': 'id,formattedAddress,location,rating',
+      },
+      signal: AbortSignal.timeout(8000),
+    }
+  );
+  if (!res.ok) return null;
+  const place = await res.json();
+  if (!place?.formattedAddress && !place?.location) return null;
+
+  return {
+    address: place.formattedAddress || null,
+    lat: place.location?.latitude ?? null,
+    lng: place.location?.longitude ?? null,
+    rating: place.rating ?? null,
+  };
+}
 
 class CompetitorsRepository {
+  async enrichMissingAddressesInDb() {
+    const missing = await pool.query(
+      `SELECT id, place_id
+       FROM silver.businesses
+       WHERE place_id IS NOT NULL
+         AND (address IS NULL OR TRIM(address) = '' OR lat IS NULL OR lng IS NULL)`
+    );
+    if (missing.rows.length === 0) return false;
+
+    let updatedAny = false;
+    for (const row of missing.rows) {
+      try {
+        const meta = await fetchPlaceMetaFromGoogle(row.place_id);
+        if (!meta) continue;
+        await pool.query(
+          `UPDATE silver.businesses
+           SET address = COALESCE($1, address),
+               lat = COALESCE($2, lat),
+               lng = COALESCE($3, lng),
+               rating = COALESCE($4, rating),
+               updated_at = NOW()
+           WHERE id = $5`,
+          [meta.address, meta.lat, meta.lng, meta.rating, row.id]
+        );
+        updatedAny = true;
+      } catch {
+        // Lewati jika Google Places gagal untuk 1 item, lanjutkan sisanya
+      }
+    }
+
+    if (updatedAny) {
+      await pool.query('REFRESH MATERIALIZED VIEW gold.mv_business_summary');
+    }
+    return updatedAny;
+  }
+
   async getBenchmarking() {
     try {
       const cached = await cacheService.get(CACHE_KEY);
-      return JSON.parse(cached);
+      const parsed = JSON.parse(cached);
+      const all = [parsed?.mainBusiness, ...(parsed?.competitors || [])].filter(Boolean);
+      const hasAllAddresses = all.length > 0 && all.every((b) => Boolean(b.location?.address));
+      if (hasAllAddresses) {
+        return parsed;
+      }
     } catch {
       // Cache miss -> query database
     }
 
     let payload;
     try {
+      // Pastikan alamat & koordinat di silver.businesses terisi dari Google Places API (cukup sekali, tersimpan permanen di DB)
+      await this.enrichMissingAddressesInDb();
+
       // Prioritaskan schema Medallion Gold (kompetitor dievaluasi via stars & AI pros/cons, bukan ABSA)
       const medallionQuery = `
         SELECT
           m.business_id AS id,
+          m.place_id,
           m.business_title AS name,
           m.is_main,
           m.rating::float AS rating,
@@ -42,6 +114,7 @@ class CompetitorsRepository {
       const result = await pool.query(medallionQuery);
       const formatMedallion = (row) => ({
         id: row.id,
+        placeId: row.place_id || null,
         name: row.name,
         rating: row.rating,
         totalReviews: row.total_reviews || 0,
@@ -50,6 +123,7 @@ class CompetitorsRepository {
           lat: row.lat,
           lng: row.lng,
           address: row.address,
+          placeId: row.place_id || null,
         },
         ...(Array.isArray(row.pros) ? { strengths: row.pros } : {}),
         ...(Array.isArray(row.cons) ? { weaknesses: row.cons } : {}),

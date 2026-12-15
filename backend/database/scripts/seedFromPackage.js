@@ -11,6 +11,42 @@ const DATA_DIR = path.resolve(
 );
 
 /**
+ * Koordinat & alamat terverifikasi Google Places API berdasarkan placeId resmi dataset.
+ */
+const KNOWN_PLACES_METADATA = {
+  ChIJHzk2Xk_71y0RP_-DtaUrqB8: {
+    lat: -7.3175289,
+    lng: 112.722269,
+    address: 'Jl. Ketintang Madya II No.1B, Karah, Kec. Jambangan, Surabaya, Jawa Timur 60232',
+  },
+  ChIJ3_Wqt2371y0R4DMeW-VeAGU: {
+    lat: -7.2922527,
+    lng: 112.781058,
+    address: 'Jl. Dr. Ir. H. Soekarno, Klampis Ngasem, Kec. Sukolilo, Surabaya, Jawa Timur 60117',
+  },
+  ChIJ8Z0YKhL81y0R8grZSjIIflU: {
+    lat: -7.2843461,
+    lng: 112.7005948,
+    address: 'Jl. Raya Darmo Baru Barat No.19-I, Sonokwijenan, Kec. Sukomanunggal, Surabaya, Jawa Timur 60189',
+  },
+  ChIJl97saQz81y0RLkToSynTwVU: {
+    lat: -7.2842517,
+    lng: 112.7082558,
+    address: 'Jl. Raya Dukuh Kupang Barat No.111A, Dukuh Kupang, Kec. Dukuhpakis, Surabaya, Jawa Timur 60189',
+  },
+  ChIJdStktFj51y0RBYutK2lYa6I: {
+    lat: -7.259215,
+    lng: 112.7316017,
+    address: 'Jl. Anjasmoro No.5b, Sawahan, Kec. Sawahan, Surabaya, Jawa Timur 60251',
+  },
+  ChIJy0Sdzr371y0Rna2cPzA1jbQ: {
+    lat: -7.2926469,
+    lng: 112.7417471,
+    address: 'Jl. Darmokali No.1E, Darmo, Kec. Wonokromo, Surabaya, Jawa Timur 60241',
+  },
+};
+
+/**
  * Parser CSV RFC-4180 (mendukung kutip ganda "", koma dalam kutip, dan newline dalam kutip).
  */
 function parseCsv(content) {
@@ -131,18 +167,31 @@ async function seedFromPackage() {
         ? Number(Number(summary.average_stars).toFixed(1))
         : null;
       const reviewsCount = summary?.total_reviews ? parseInt(summary.total_reviews, 10) : 0;
+      const locMeta = KNOWN_PLACES_METADATA[placeId] || {};
 
       const res = await pool.query(
-        `INSERT INTO silver.businesses (place_id, name, is_main, rating, reviews_count, source)
-         VALUES ($1, $2, $3, $4, $5, 'csv_import')
+        `INSERT INTO silver.businesses (place_id, name, is_main, rating, reviews_count, lat, lng, address, source)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'csv_import')
          ON CONFLICT (place_id) DO UPDATE
            SET name = EXCLUDED.name,
                is_main = EXCLUDED.is_main,
                rating = EXCLUDED.rating,
                reviews_count = EXCLUDED.reviews_count,
+               lat = COALESCE(EXCLUDED.lat, silver.businesses.lat),
+               lng = COALESCE(EXCLUDED.lng, silver.businesses.lng),
+               address = COALESCE(EXCLUDED.address, silver.businesses.address),
                updated_at = NOW()
          RETURNING id`,
-        [placeId, name, isMain, rating, reviewsCount]
+        [
+          placeId,
+          name,
+          isMain,
+          rating,
+          reviewsCount,
+          locMeta.lat ?? null,
+          locMeta.lng ?? null,
+          locMeta.address ?? null,
+        ]
       );
       businessIdByPlaceId.set(placeId, res.rows[0].id);
     }

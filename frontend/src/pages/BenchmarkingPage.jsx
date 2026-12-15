@@ -5,6 +5,24 @@ import { apiClient } from '../utils/api';
 import CompetitorBarChart from '../components/charts/CompetitorBarChart';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
+function getGoogleMapsUrl(biz) {
+  const name = biz?.name || '';
+  const placeId = biz?.placeId || biz?.location?.placeId;
+  const lat = biz?.location?.lat;
+  const lng = biz?.location?.lng;
+  const address = biz?.location?.address || '';
+
+  if (placeId) {
+    const query = encodeURIComponent(name || address || 'Bakso');
+    return `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${encodeURIComponent(placeId)}`;
+  }
+  if (lat != null && lng != null) {
+    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  }
+  const fallbackQuery = encodeURIComponent([name, address].filter(Boolean).join(' ') || 'Surabaya');
+  return `https://www.google.com/maps/search/?api=1&query=${fallbackQuery}`;
+}
+
 export default function BenchmarkingPage() {
   const { t } = useLocale();
   const [data, setData] = useState(null);
@@ -76,9 +94,9 @@ export default function BenchmarkingPage() {
                 <span>{main.totalReviews} ulasan</span>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-orange-200/60 text-xs text-slate-600 flex items-start gap-2">
-                <FiMapPin className="text-orange-600 shrink-0 mt-0.5" />
-                <span>{main.location?.address}</span>
+              <div className="mt-4 pt-4 border-t border-orange-200/60 dark:border-orange-900/50 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                <FiMapPin className="text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                <span>{main.location?.address || 'Alamat belum tersedia'}</span>
               </div>
 
               {main.strengths && (
@@ -95,7 +113,7 @@ export default function BenchmarkingPage() {
             </div>
 
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${main.location?.lat},${main.location?.lng}`}
+              href={getGoogleMapsUrl(main)}
               target="_blank"
               rel="noreferrer"
               className="mt-6 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-sm transition"
@@ -131,9 +149,9 @@ export default function BenchmarkingPage() {
                   <span>{comp.totalReviews} ulasan</span>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600 flex items-start gap-2">
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
                   <FiMapPin className="text-slate-400 shrink-0 mt-0.5" />
-                  <span>{comp.location?.address}</span>
+                  <span>{comp.location?.address || 'Alamat belum tersedia'}</span>
                 </div>
 
                 {comp.strengths && (
@@ -162,7 +180,7 @@ export default function BenchmarkingPage() {
               </div>
 
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${comp.location?.lat},${comp.location?.lng}`}
+                href={getGoogleMapsUrl(comp)}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-6 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition"

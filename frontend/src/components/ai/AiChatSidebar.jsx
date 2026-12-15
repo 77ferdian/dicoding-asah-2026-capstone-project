@@ -1,6 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { FiX, FiSend, FiMessageSquare, FiChevronDown, FiChevronUp, FiAlertCircle } from 'react-icons/fi';
+import {
+  FiX,
+  FiSend,
+  FiMessageSquare,
+  FiChevronDown,
+  FiChevronUp,
+  FiAlertCircle,
+  FiThumbsUp,
+  FiThumbsDown,
+  FiCheck,
+} from 'react-icons/fi';
 import { apiClient } from '../../utils/api';
 
 const STARTER_PROMPTS = [
@@ -9,7 +19,7 @@ const STARTER_PROMPTS = [
   'Saran perbaikan pelayanan pelanggan',
 ];
 
-const MAX_QUESTION_CHARS = 1000;
+const MAX_QUESTION_CHARS = 2000;
 
 export default function AiChatSidebar({ isOpen, onClose }) {
   const [messages, setMessages] = useState([
@@ -19,12 +29,15 @@ export default function AiChatSidebar({ isOpen, onClose }) {
       text: 'Halo! Saya Asisten AI Lintang Bakso. Tanyakan ringkasan ulasan pelanggan, performa aspek (rasa, harga, pelayanan, tempat), atau perbandingan kompetitor.',
       recommendations: [],
       evidence: [],
+      suggestedQuestions: [],
     },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [expandedEvidenceId, setExpandedEvidenceId] = useState(null);
+  // feedbackMap[msgId] = { status: 'idle' | 'asking_reason' | 'submitting' | 'submitted', helpful: bool, reason: string }
+  const [feedbackMap, setFeedbackMap] = useState({});
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -38,6 +51,10 @@ export default function AiChatSidebar({ isOpen, onClose }) {
   const sendQuestion = async (rawQuestion) => {
     const question = rawQuestion.trim();
     if (!question || loading) return;
+    if (question.length < 3) {
+      setErrorMsg('Pertanyaan minimal 3 karakter.');
+      return;
+    }
     if (question.length > MAX_QUESTION_CHARS) {
       setErrorMsg(`Pertanyaan maksimal ${MAX_QUESTION_CHARS} karakter.`);
       return;
@@ -59,25 +76,90 @@ export default function AiChatSidebar({ isOpen, onClose }) {
       const assistantMsg = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
+        question,
         text: data.answer || data.executiveSummary || 'Tidak ada ringkasan yang tersedia.',
         recommendations: Array.isArray(data.actionableRecommendations)
           ? data.actionableRecommendations
           : [],
         evidence: Array.isArray(data.evidence) ? data.evidence : [],
-        intent: data.intent,
+        intent: data.intent || 'tanya_sentimen',
+        evidenceSource: data.evidence_source || null,
+        degraded: Boolean(data.degraded),
+        fallbackUsed: Boolean(data.fallback_used),
+        warnings: Array.isArray(data.warnings) ? data.warnings : [],
+        suggestedQuestions: Array.isArray(data.suggested_questions)
+          ? data.suggested_questions.slice(0, 4)
+          : [],
+        cached: Boolean(data.cached),
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
       const status = err?.response?.status;
       if (status === 429) {
-        setErrorMsg('Terlalu banyak permintaan AI. Mohon tunggu sebentar.');
+        const retrySec =
+          err?.response?.data?.retryAfterSeconds ||
+          Number(err?.response?.headers?.['retry-after']);
+        if (retrySec && Number.isFinite(Number(retrySec))) {
+          setErrorMsg(
+            `Terlalu banyak permintaan AI. Silakan coba lagi dalam ${Math.ceil(Number(retrySec))} detik.`
+          );
+        } else {
+          setErrorMsg('Terlalu banyak permintaan AI. Mohon tunggu sebentar.');
+        }
       } else if (status === 503) {
-        setErrorMsg('Layanan AI sedang sibuk atau belum aktif. Coba lagi nanti.');
+        setErrorMsg(
+          err?.response?.data?.message ||
+            'Layanan AI sedang sibuk atau belum aktif. Coba lagi nanti.'
+        );
       } else {
         setErrorMsg(err?.response?.data?.message || 'Gagal menghubungi Asisten AI.');
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const submitFeedback = async (msg, helpful, reason = '') => {
+    if (!msg?.question) return;
+    setFeedbackMap((prev) => ({
+      ...prev,
+      [msg.id]: { status: 'submitting', helpful, reason },
+    }));
+
+    try {
+      await apiClient.sendChatFeedback({
+        question: msg.question,
+        intent: msg.intent || 'tanya_sentimen',
+        helpful,
+        reason,
+        evidence_source: msg.evidenceSource,
+        degraded: Boolean(msg.degraded),
+        fallback_used: Boolean(msg.fallbackUsed),
+      });
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [msg.id]: { status: 'submitted', helpful, reason },
+      }));
+    } catch {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [msg.id]: { status: 'idle', helpful: null, reason: '' },
+      }));
+      setErrorMsg('Gagal mengirim feedback. Silakan coba lagi.');
+    }
+  };
+
+  const handleThumbClick = (msg, helpful) => {
+    const current = feedbackMap[msg.id];
+    if (current?.status === 'submitted' || current?.status === 'submitting') return;
+
+    if (helpful) {
+      submitFeedback(msg, true, '');
+    } else {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [msg.id]: { status: 'asking_reason', helpful: false, reason: '' },
+      }));
     }
   };
 
@@ -132,6 +214,8 @@ export default function AiChatSidebar({ isOpen, onClose }) {
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           const showEvidence = expandedEvidenceId === msg.id;
+          const fb = feedbackMap[msg.id];
+          const canFeedback = !isUser && msg.id !== 'welcome' && Boolean(msg.question);
 
           return (
             <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
@@ -143,6 +227,12 @@ export default function AiChatSidebar({ isOpen, onClose }) {
                 }`}
               >
                 <p>{msg.text}</p>
+
+                {!isUser && msg.warnings?.length > 0 && (
+                  <div className="mt-2 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[10px] text-amber-700 dark:text-amber-300">
+                    {msg.warnings[0]}
+                  </div>
+                )}
 
                 {!isUser && msg.recommendations?.length > 0 && (
                   <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1">
@@ -184,7 +274,93 @@ export default function AiChatSidebar({ isOpen, onClose }) {
                     )}
                   </div>
                 )}
+
+                {canFeedback && (
+                  <div className="mt-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-700/80">
+                    {fb?.status === 'submitted' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <FiCheck className="text-xs" /> Terima kasih atas feedback Anda!
+                      </span>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                            Apakah jawaban ini membantu?
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={fb?.status === 'submitting'}
+                              onClick={() => handleThumbClick(msg, true)}
+                              aria-label="Jawaban membantu"
+                              title="Membantu"
+                              className="p-1 rounded-md text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:text-slate-400 dark:hover:text-emerald-400 dark:hover:bg-emerald-950/50 transition"
+                            >
+                              <FiThumbsUp className="text-xs" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={fb?.status === 'submitting'}
+                              onClick={() => handleThumbClick(msg, false)}
+                              aria-label="Jawaban kurang membantu"
+                              title="Kurang membantu"
+                              className={`p-1 rounded-md transition ${
+                                fb?.status === 'asking_reason'
+                                  ? 'text-rose-600 bg-rose-50 dark:text-rose-400 dark:bg-rose-950/50'
+                                  : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-950/50'
+                              }`}
+                            >
+                              <FiThumbsDown className="text-xs" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {fb?.status === 'asking_reason' && (
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            <input
+                              type="text"
+                              value={fb.reason || ''}
+                              onChange={(e) =>
+                                setFeedbackMap((prev) => ({
+                                  ...prev,
+                                  [msg.id]: { ...prev[msg.id], reason: e.target.value },
+                                }))
+                              }
+                              maxLength={500}
+                              placeholder="Alasan singkat (opsional)…"
+                              aria-label="Alasan feedback"
+                              className="flex-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => submitFeedback(msg, false, fb.reason)}
+                              className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold transition"
+                            >
+                              Kirim
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
+
+              {!isUser && msg.suggestedQuestions?.length > 0 && (
+                <div className="mt-1.5 max-w-[90%] flex flex-wrap gap-1">
+                  {msg.suggestedQuestions.map((sq, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => sendQuestion(sq)}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-slate-50 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 disabled:opacity-50 transition text-left"
+                    >
+                      {sq}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
