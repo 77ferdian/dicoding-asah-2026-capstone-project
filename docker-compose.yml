@@ -1,0 +1,172 @@
+services:
+  # ==============================
+  # PostgreSQL (untuk testing lokal; di AWS bisa diganti RDS Free Tier)
+  # ==============================
+  postgres:
+    image: postgres:16-alpine
+    container_name: lintang-bakso-postgres
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-lintang_bakso_db}
+      POSTGRES_USER: ${PGUSER:-lintang_admin}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-your_secure_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/database/migrations/002_medallion_schema.sql:/docker-entrypoint-initdb.d/002_medallion_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-lintang_admin} -d ${PGDATABASE:-lintang_bakso_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lintang-net
+    restart: unless-stopped
+
+  # ==============================
+  # GenAI API (FastAPI)
+  # ==============================
+  genai:
+    build:
+      context: ./gen-ai
+      dockerfile: Dockerfile
+    container_name: lintang-bakso-genai
+    environment:
+      API_KEY: ${FASTAPI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30}
+      LLM_MAX_PROMPT_CHARS: ${LLM_MAX_PROMPT_CHARS:-8000}
+      CHROMA_PATH: /app/chroma_db
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/app/chroma_db
+    networks:
+      - lintang-net
+    restart: unless-stopped
+
+  # ==============================
+  # Backend API (Node.js / Express)
+  # ==============================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lintang-bakso-backend
+    environment:
+      PGHOST: ${PGHOST:-postgres}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-lintang_bakso_db}
+      PGUSER: ${PGUSER:-lintang_admin}
+      PGPASSWORD: ${PGPASSWORD:-your_secure_password}
+      # Paksa SSL ke Postgres bila "true" (default: SSL otomatis hanya untuk
+      # host non-lokal di production, mis. AWS RDS — lihat dbPool.js)
+      PGSSL: ${PGSSL:-}
+      PORT: 5000
+      # Catatan: pakai development untuk Postgres Docker lokal (tanpa SSL),
+      # set NODE_ENV=production saat menghubungkan ke AWS RDS.
+      NODE_ENV: ${NODE_ENV:-development}
+      ACCESS_TOKEN_KEY: ${ACCESS_TOKEN_KEY:-min32charssupersecretaccesskeyhere}
+      REFRESH_TOKEN_KEY: ${REFRESH_TOKEN_KEY:-min32charssupersecretrefreshkeyhere}
+      ACCESS_TOKEN_AGE: ${ACCESS_TOKEN_AGE:-900}
+      REFRESH_TOKEN_AGE: ${REFRESH_TOKEN_AGE:-604800}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
+      FASTAPI_ML_URL: http://genai:8000
+      FASTAPI_API_KEY: ${FASTAPI_API_KEY:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
+      # Redis berjalan sebagai sidecar di dalam container backend sendiri
+      REDIS_SERVER: 127.0.0.1
+      REDIS_PORT: 6379
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      genai:
+        condition: service_healthy
+    networks:
+      - lintang-net
+    restart: unless-stopped
+
+  # ==============================
+  # Frontend (React + Nginx)
+  # ==============================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_USE_MOCK: ${VITE_USE_MOCK:-false}
+        VITE_STREAMLIT_URL: ${VITE_STREAMLIT_URL:-/dashboard/?embed=true}
+        # Google Maps JS API key untuk peta Ekspansi Cabang (boleh sama dengan
+        # GOOGLE_PLACES_API_KEY selama Maps JavaScript API diizinkan di key itu).
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    container_name: lintang-bakso-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      # Dashboard Streamlit selalu ikut jalan karena halaman Dashboard
+      # meng-embed-nya lewat proxy nginx /dashboard/.
+      - streamlit
+    networks:
+      - lintang-net
+    restart: unless-stopped
+
+  # ==============================
+  # Streamlit Dashboard (di-embed lewat proxy nginx /dashboard/)
+  # ==============================
+  streamlit:
+    build:
+      context: ./streamlit-dashboard
+      dockerfile: Dockerfile
+    container_name: lintang-bakso-streamlit
+    # Port tidak dipublikasikan: akses lewat http://<host>/dashboard/
+    expose:
+      - "8501"
+    networks:
+      - lintang-net
+    restart: unless-stopped
+
+  # ==============================
+  # Pipeline ETL (on-demand - profile: pipeline)
+  # ==============================
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    container_name: lintang-bakso-pipeline
+    environment:
+      PGHOST: ${PGHOST:-postgres}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-lintang_bakso_db}
+      PGUSER: ${PGUSER:-lintang_admin}
+      PGPASSWORD: ${PGPASSWORD:-your_secure_password}
+      APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
+      MAIN_PLACE_ID: ${MAIN_PLACE_ID:-ChIJHzk2Xk_71y0RP_-DtaUrqB8}
+      ABSA_MIN_CONFIDENCE: ${ABSA_MIN_CONFIDENCE:-0.7}
+      APIFY_MAX_REVIEWS: ${APIFY_MAX_REVIEWS:-100}
+      APIFY_CSV_DIR: ${APIFY_CSV_DIR:-/data/csv}
+    profiles:
+      - pipeline
+    networks:
+      - lintang-net
+
+volumes:
+  pgdata:
+  chroma_data:
+
+networks:
+  lintang-net:
+    driver: bridge

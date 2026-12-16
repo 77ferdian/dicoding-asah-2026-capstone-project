@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+datasets/
+notebook/
+notebooks/
+tests/
+resources/
+docs/
+logs/
+requirements-dev.txt
+.git/
