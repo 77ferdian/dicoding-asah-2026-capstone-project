@@ -43,8 +43,8 @@ services:
       CHROMA_PATH: /app/chroma_db
     ports:
       - "8000:8000"
-    volumes:
-      - chroma_data:/app/chroma_db
+    # ChromaDB ikut di dalam image (hasil embedding Gemini di-bake saat build),
+    # jadi tidak di-mount volume agar data RAG selalu tersedia di host mana pun.
     networks:
       - lintang-net
     restart: unless-stopped
@@ -165,7 +165,6 @@ services:
 
 volumes:
   pgdata:
-  chroma_data:
 
 networks:
   lintang-net:
