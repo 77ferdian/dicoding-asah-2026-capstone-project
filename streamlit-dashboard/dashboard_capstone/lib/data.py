@@ -1,10 +1,11 @@
 """Lapisan data dashboard A26-CS065.
 
-Semua fungsi di file ini murni pandas (tanpa Streamlit) sehingga mudah diuji.
-Sumber data: folder `package/` (paket final dashboard). Angka agregasi diambil
-apa adanya dari paket; file ini hanya menata ulang agar siap divisualisasikan.
+Sumber data: jika `DASHBOARD_DATA_SOURCE=database` (default di compose),
+mengambil langsung dari PostgreSQL. Jika tidak, tetap pakai paket CSV `package/`.
 """
 from __future__ import annotations
+
+import os
 
 import calendar
 import json
@@ -65,7 +66,15 @@ def short_name(name: str) -> str:
 
 
 # --------------------------------------------------------------------------- pemuatan paket
-def load_package(pkg_dir) -> dict:
+def load_package(pkg_dir=None) -> dict:
+    """Muat data dashboard. Jika env `DASHBOARD_DATA_SOURCE=database`, ambil dari DB."""
+    if os.getenv("DASHBOARD_DATA_SOURCE", "csv") == "database":
+        from .db import load_package_from_db
+        return load_package_from_db()
+
+    # fallback CSV lokal (default) — dipakai untuk dev/test
+    if pkg_dir is None:
+        pkg_dir = Path(__file__).resolve().parent.parent / "package"
     root = Path(pkg_dir)
     data, doc, audit = root / "data", root / "documentation", root / "audit"
     out = {n: pd.read_csv(data / f"{n}.csv") for n in CSV_TABLES}

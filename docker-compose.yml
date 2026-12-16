@@ -135,6 +135,16 @@ services:
     # Port tidak dipublikasikan: akses lewat http://<host>/dashboard/
     expose:
       - "8501"
+    environment:
+      DASHBOARD_DATA_SOURCE: database
+      PGHOST: ${PGHOST:-postgres}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-lintang_bakso_db}
+      PGUSER: ${PGUSER:-lintang_admin}
+      PGPASSWORD: ${PGPASSWORD:-your_secure_password}
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - lintang-net
     restart: unless-stopped
