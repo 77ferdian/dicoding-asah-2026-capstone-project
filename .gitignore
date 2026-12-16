@@ -2,9 +2,9 @@
 
 # Environment files — JANGAN pernah commit!
 .env
-.env.local
-.env.production
-.env.staging
+.env.*
+!.env.example
+!.env.prod.example
 *.pem
 *.key
 
