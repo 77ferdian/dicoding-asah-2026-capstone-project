@@ -37,21 +37,21 @@ async function fetchDatabaseContext({ question, aspect = null }) {
   );
 
   try {
-    // 1. Statistik bisnis dari gold.mv_business_summary
+    // 1. Statistik bisnis dari analytics.mv_business_summary
     const bizRes = await pool.query(
       `SELECT business_title, is_main, rating::float AS rating,
               total_reviews, reviews_with_text, reviews_with_absa,
               average_stars::float AS average_stars,
               positive_star_percentage::float AS positive_star_percentage
-       FROM gold.mv_business_summary
+       FROM analytics.mv_business_summary
        ORDER BY is_main DESC, total_reviews DESC`
     );
 
-    // 2. Ringkasan 4 aspek Bakso Lintang dari gold.v_aspect_summary
+    // 2. Ringkasan 4 aspek Bakso Lintang dari analytics.v_aspect_summary
     const aspectRes = await pool.query(
       `SELECT aspect, total_reviews, mentioned_reviews, positive_reviews,
               negative_reviews, unclassified_reviews
-       FROM gold.v_aspect_summary
+       FROM analytics.v_aspect_summary
        ORDER BY mentioned_reviews DESC`
     );
 
@@ -62,8 +62,8 @@ async function fetchDatabaseContext({ question, aspect = null }) {
         `SELECT b.name AS usaha, r.clean_text AS ulasan, r.stars,
                 CASE WHEN r.stars >= 4 THEN 'positive' ELSE 'negative' END AS sentimen,
                 ARRAY[]::text[] AS aspek
-         FROM silver.reviews_cleaned r
-         JOIN silver.businesses b ON b.id = r.business_id
+         FROM staging.reviews_cleaned r
+         JOIN staging.businesses b ON b.id = r.business_id
          WHERE r.has_text = TRUE
          ORDER BY b.is_main DESC, r.review_date DESC NULLS LAST
          LIMIT 8`
@@ -74,10 +74,10 @@ async function fetchDatabaseContext({ question, aspect = null }) {
         `SELECT b.name AS usaha, r.clean_text AS ulasan, r.stars,
                 COALESCE(asp.sentiment, CASE WHEN r.stars >= 4 THEN 'positive' ELSE 'negative' END) AS sentimen,
                 ARRAY[asp.aspect] AS aspek
-         FROM silver.reviews_cleaned r
-         JOIN silver.businesses b ON b.id = r.business_id AND b.is_main = TRUE
-         JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_active = TRUE
-         JOIN gold.review_aspect_sentiments asp ON asp.absa_run_id = ar.id AND asp.aspect = $1
+         FROM staging.reviews_cleaned r
+         JOIN staging.businesses b ON b.id = r.business_id AND b.is_main = TRUE
+         JOIN analytics.review_absa_runs ar ON ar.staging_review_id = r.id AND ar.is_active = TRUE
+         JOIN analytics.review_aspect_sentiments asp ON asp.absa_run_id = ar.id AND asp.aspect = $1
          WHERE r.has_text = TRUE AND asp.is_mentioned = TRUE
          ORDER BY r.review_date DESC NULLS LAST
          LIMIT 8`,
@@ -92,10 +92,10 @@ async function fetchDatabaseContext({ question, aspect = null }) {
                   ARRAY_AGG(asp.aspect) FILTER (WHERE asp.is_mentioned = TRUE),
                   ARRAY[]::text[]
                 ) AS aspek
-         FROM silver.reviews_cleaned r
-         JOIN silver.businesses b ON b.id = r.business_id AND b.is_main = TRUE
-         LEFT JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_active = TRUE
-         LEFT JOIN gold.review_aspect_sentiments asp ON asp.absa_run_id = ar.id
+         FROM staging.reviews_cleaned r
+         JOIN staging.businesses b ON b.id = r.business_id AND b.is_main = TRUE
+         LEFT JOIN analytics.review_absa_runs ar ON ar.staging_review_id = r.id AND ar.is_active = TRUE
+         LEFT JOIN analytics.review_aspect_sentiments asp ON asp.absa_run_id = ar.id
          WHERE r.has_text = TRUE
          GROUP BY b.name, r.id, r.clean_text, r.stars, r.review_date
          ORDER BY r.review_date DESC NULLS LAST
@@ -292,13 +292,13 @@ async function generateChatFallback({ question, aspect = null, timeRange = 'all'
 Kamu adalah Asisten Analis Bisnis AI untuk UMKM kuliner "Bakso Lintang / Lintang Bakso" di Surabaya.
 Jawab pertanyaan pengguna BERDASARKAN DATA NYATA DARI DATABASE POSTGRESQL berikut (jangan mengarang angka):
 
-=== STATISTIK BISNIS (gold.mv_business_summary) ===
+=== STATISTIK BISNIS (analytics.mv_business_summary) ===
 ${bizSummaryText || 'Belum ada data di database.'}
 
-=== RINGKASAN SENTIMEN 4 ASPEK BAKSO LINTANG (gold.v_aspect_summary) ===
+=== RINGKASAN SENTIMEN 4 ASPEK BAKSO LINTANG (analytics.v_aspect_summary) ===
 ${aspectSummaryText || 'Belum ada data aspek.'}
 
-=== SAMPEL ULASAN PELANGGAN NYATA (silver.reviews_cleaned) ===
+=== SAMPEL ULASAN PELANGGAN NYATA (staging.reviews_cleaned) ===
 ${evidenceText || 'Tidak ada sampel ulasan.'}
 
 Pertanyaan pengguna: ${question}

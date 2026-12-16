@@ -143,7 +143,7 @@ async function seedFromPackage() {
 
   // Catat ingestion run
   const runRes = await pool.query(
-    `INSERT INTO bronze.ingestion_runs (source, search_query, total_records, status)
+    `INSERT INTO raw.ingestion_runs (source, search_query, total_records, status)
      VALUES ('csv_import', 'dashboard_final_package/data', $1, 'running')
      RETURNING id`,
     [reviewRows.length]
@@ -151,7 +151,7 @@ async function seedFromPackage() {
   const runId = runRes.rows[0].id;
 
   try {
-    // 1. Kumpulkan & upsert 6 bisnis ke silver.businesses
+    // 1. Kumpulkan & upsert 6 bisnis ke staging.businesses
     const uniqueBusinesses = new Map();
     for (const r of reviewRows) {
       if (r.placeId && r.business_title && !uniqueBusinesses.has(r.placeId)) {
@@ -170,16 +170,16 @@ async function seedFromPackage() {
       const locMeta = KNOWN_PLACES_METADATA[placeId] || {};
 
       const res = await pool.query(
-        `INSERT INTO silver.businesses (place_id, name, is_main, rating, reviews_count, lat, lng, address, source)
+        `INSERT INTO staging.businesses (place_id, name, is_main, rating, reviews_count, lat, lng, address, source)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'csv_import')
          ON CONFLICT (place_id) DO UPDATE
            SET name = EXCLUDED.name,
                is_main = EXCLUDED.is_main,
                rating = EXCLUDED.rating,
                reviews_count = EXCLUDED.reviews_count,
-               lat = COALESCE(EXCLUDED.lat, silver.businesses.lat),
-               lng = COALESCE(EXCLUDED.lng, silver.businesses.lng),
-               address = COALESCE(EXCLUDED.address, silver.businesses.address),
+               lat = COALESCE(EXCLUDED.lat, staging.businesses.lat),
+               lng = COALESCE(EXCLUDED.lng, staging.businesses.lng),
+               address = COALESCE(EXCLUDED.address, staging.businesses.address),
                updated_at = NOW()
          RETURNING id`,
         [
@@ -195,9 +195,9 @@ async function seedFromPackage() {
       );
       businessIdByPlaceId.set(placeId, res.rows[0].id);
     }
-    console.log(`✅ ${businessIdByPlaceId.size} bisnis tersimpan ke silver.businesses.`);
+    console.log(`✅ ${businessIdByPlaceId.size} bisnis tersimpan ke staging.businesses.`);
 
-    // 2. Batch insert ke silver.reviews_cleaned (500 baris per batch)
+    // 2. Batch insert ke staging.reviews_cleaned (500 baris per batch)
     const BATCH_SIZE = 500;
     for (let i = 0; i < reviewRows.length; i += BATCH_SIZE) {
       const batch = reviewRows.slice(i, i + BATCH_SIZE);
@@ -236,7 +236,7 @@ async function seedFromPackage() {
 
       if (placeholders.length > 0) {
         await pool.query(
-          `INSERT INTO silver.reviews_cleaned
+          `INSERT INTO staging.reviews_cleaned
             (business_id, external_review_id, stars, original_text, clean_text, published_at, review_date, cleaning_status)
            VALUES ${placeholders.join(', ')}
            ON CONFLICT (external_review_id) DO NOTHING`,
@@ -244,17 +244,17 @@ async function seedFromPackage() {
         );
       }
     }
-    console.log('✅ Ulasan tersimpan ke silver.reviews_cleaned.');
+    console.log('✅ Ulasan tersimpan ke staging.reviews_cleaned.');
 
-    // Ambil mapping external_review_id -> silver_review_id
+    // Ambil mapping external_review_id -> staging_review_id
     const silverMapRes = await pool.query(
-      `SELECT id, business_id, external_review_id FROM silver.reviews_cleaned`
+      `SELECT id, business_id, external_review_id FROM staging.reviews_cleaned`
     );
     const silverByExtId = new Map(
       silverMapRes.rows.map((row) => [row.external_review_id, row])
     );
 
-    // 3. Insert ABSA khusus Bakso Lintang (has_absa == True) ke gold.review_absa_runs & gold.review_aspect_sentiments
+    // 3. Insert ABSA khusus Bakso Lintang (has_absa == True) ke analytics.review_absa_runs & analytics.review_aspect_sentiments
     const absaRows = reviewRows.filter(
       (r) =>
         r.business_title.trim().toLowerCase() === 'bakso lintang' &&
@@ -268,36 +268,36 @@ async function seedFromPackage() {
       let pIdx = 1;
 
       for (const r of batch) {
-        const silver = silverByExtId.get(r.reviewId);
-        if (!silver) continue;
+        const staging = silverByExtId.get(r.reviewId);
+        if (!staging) continue;
         placeholders.push(`($${pIdx++}, $${pIdx++}, 'teacher_pseudo_v1', TRUE)`);
-        values.push(silver.id, silver.business_id);
+        values.push(staging.id, staging.business_id);
       }
 
       if (placeholders.length > 0) {
         await pool.query(
-          `INSERT INTO gold.review_absa_runs
-            (silver_review_id, business_id, model_version, is_active)
+          `INSERT INTO analytics.review_absa_runs
+            (staging_review_id, business_id, model_version, is_active)
            VALUES ${placeholders.join(', ')}
-           ON CONFLICT (silver_review_id, model_version) DO NOTHING`,
+           ON CONFLICT (staging_review_id, model_version) DO NOTHING`,
           values
         );
       }
     }
 
     const runsMapRes = await pool.query(
-      `SELECT id, silver_review_id, business_id FROM gold.review_absa_runs WHERE is_active = TRUE`
+      `SELECT id, staging_review_id, business_id FROM analytics.review_absa_runs WHERE is_active = TRUE`
     );
     const runBySilverId = new Map(
-      runsMapRes.rows.map((row) => [row.silver_review_id, row])
+      runsMapRes.rows.map((row) => [row.staging_review_id, row])
     );
 
     const ASPECTS = ['rasa', 'harga', 'pelayanan', 'tempat'];
     const aspectValuesBatch = [];
     for (const r of absaRows) {
-      const silver = silverByExtId.get(r.reviewId);
-      if (!silver) continue;
-      const absaRun = runBySilverId.get(silver.id);
+      const staging = silverByExtId.get(r.reviewId);
+      if (!staging) continue;
+      const absaRun = runBySilverId.get(staging.id);
       if (!absaRun) continue;
 
       for (const asp of ASPECTS) {
@@ -309,8 +309,8 @@ async function seedFromPackage() {
         const confidence = parseConfidence(r[`absa_teacher_confidence_${asp}`]);
         aspectValuesBatch.push([
           absaRun.id,
-          silver.id,
-          silver.business_id,
+          staging.id,
+          staging.business_id,
           asp,
           label,
           confidence,
@@ -332,27 +332,27 @@ async function seedFromPackage() {
       }
 
       await pool.query(
-        `INSERT INTO gold.review_aspect_sentiments
-          (absa_run_id, silver_review_id, business_id, aspect, label, confidence)
+        `INSERT INTO analytics.review_aspect_sentiments
+          (absa_run_id, staging_review_id, business_id, aspect, label, confidence)
          VALUES ${placeholders.join(', ')}
          ON CONFLICT (absa_run_id, aspect) DO NOTHING`,
         values
       );
     }
-    console.log(`✅ ${absaRows.length} ulasan ABSA Bakso Lintang tersimpan ke gold.`);
+    console.log(`✅ ${absaRows.length} ulasan ABSA Bakso Lintang tersimpan ke analytics.`);
 
     // 4. Refresh Materialized Views & catat pipeline run
-    await pool.query(`REFRESH MATERIALIZED VIEW gold.mv_business_summary`);
-    await pool.query(`REFRESH MATERIALIZED VIEW gold.mv_daily_aggregation`);
-    await pool.query(`REFRESH MATERIALIZED VIEW gold.mv_daily_sentiment`);
+    await pool.query(`REFRESH MATERIALIZED VIEW analytics.mv_business_summary`);
+    await pool.query(`REFRESH MATERIALIZED VIEW analytics.mv_daily_aggregation`);
+    await pool.query(`REFRESH MATERIALIZED VIEW analytics.mv_daily_sentiment`);
 
     await pool.query(
-      `UPDATE bronze.ingestion_runs SET status = 'success', finished_at = NOW() WHERE id = $1`,
+      `UPDATE raw.ingestion_runs SET status = 'success', finished_at = NOW() WHERE id = $1`,
       [runId]
     );
 
     await pool.query(
-      `INSERT INTO gold.pipeline_runs (pipeline_name, model_version, total_reviews, absa_reviews, status)
+      `INSERT INTO analytics.pipeline_runs (pipeline_name, model_version, total_reviews, absa_reviews, status)
        VALUES ('csv_final_package_seed', 'teacher_pseudo_v1', $1, $2, 'success')`,
       [reviewRows.length, absaRows.length]
     );
@@ -364,7 +364,7 @@ async function seedFromPackage() {
     console.log('✅ Materialized Views berhasil di-refresh! Dataset siap dipakai.');
   } catch (err) {
     await pool.query(
-      `UPDATE bronze.ingestion_runs SET status = 'failed', error_message = $1, finished_at = NOW() WHERE id = $2`,
+      `UPDATE raw.ingestion_runs SET status = 'failed', error_message = $1, finished_at = NOW() WHERE id = $2`,
       [err.message, runId]
     );
     throw err;

@@ -1,1 +1,1 @@
-"""Medallion ETL pipeline (Bronze -> Silver -> Gold) for Lintang Bakso."""
+"""Medallion ETL pipeline (Raw -> Staging -> Analytics) for Lintang Bakso."""

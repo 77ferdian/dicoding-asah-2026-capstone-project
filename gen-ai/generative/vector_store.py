@@ -4,8 +4,8 @@ Embedding production: Gemini `gemini-embedding-001`, 768 dimensi, query/document
 task type terpisah, vector L2-normalized. Collection versioned terpisah dari
 collection lokal 384-dimensional lama. Tidak ada model embedding lokal.
 Sumber awal memakai CSV `gen-ai/datasets/` bila DB belum tersedia; ingestion
-kompatibel dengan `silver.reviews_cleaned`, `silver.businesses`, dan
-`gold.competitor_ai_summaries` dari pipeline Medallion.
+kompatibel dengan `staging.reviews_cleaned`, `staging.businesses`, dan
+`analytics.competitor_ai_summaries` dari pipeline Medallion.
 """
 
 from __future__ import annotations
@@ -1000,7 +1000,7 @@ def ingest_business_profiles(
     reviews: Iterable[Mapping[str, Any]] | None = None,
     datasets_dir: Path | str | None = None,
 ) -> int:
-    """Ingest profil bisnis + ringkasan `gold.competitor_ai_summaries` bila disediakan."""
+    """Ingest profil bisnis + ringkasan `analytics.competitor_ai_summaries` bila disediakan."""
     if profiles is None:
         source_reviews = (
             [dict(review) for review in reviews]

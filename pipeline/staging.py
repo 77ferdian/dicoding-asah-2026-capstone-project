@@ -1,4 +1,4 @@
-"""Silver layer transformation: upsert bisnis dan semi-cleaning ulasan."""
+"""Staging layer transformation: upsert bisnis dan semi-cleaning ulasan."""
 
 from __future__ import annotations
 
@@ -136,12 +136,12 @@ def _extract_detailed_ratings(
 def upsert_businesses(
     conn: psycopg.Connection, main_place_id: str = MAIN_PLACE_ID
 ) -> dict[str, int]:
-    """Upsert master bisnis dari bronze.raw_apify_reviews ke silver.businesses."""
+    """Upsert master bisnis dari raw.raw_apify_reviews ke staging.businesses."""
     with conn.cursor() as cur:
         cur.execute(
             """
             SELECT DISTINCT ON (place_id) place_id, raw_payload
-              FROM bronze.raw_apify_reviews
+              FROM raw.raw_apify_reviews
              ORDER BY place_id, scraped_at DESC NULLS LAST, id DESC
             """
         )
@@ -149,7 +149,7 @@ def upsert_businesses(
 
     business_map: dict[str, int] = {}
     upsert_sql = """
-        INSERT INTO silver.businesses (
+        INSERT INTO staging.businesses (
           place_id, cid, business_profile_id, name, category_name, categories,
           is_main, rating, reviews_count, lat, lng, address, street,
           neighborhood, city, state, postal_code, country_code,
@@ -162,25 +162,25 @@ def upsert_businesses(
           %s, %s, %s, %s, 'apify'
         )
         ON CONFLICT (place_id) DO UPDATE SET
-          cid                 = COALESCE(EXCLUDED.cid, silver.businesses.cid),
-          business_profile_id = COALESCE(EXCLUDED.business_profile_id, silver.businesses.business_profile_id),
+          cid                 = COALESCE(EXCLUDED.cid, staging.businesses.cid),
+          business_profile_id = COALESCE(EXCLUDED.business_profile_id, staging.businesses.business_profile_id),
           name                = EXCLUDED.name,
-          category_name       = COALESCE(EXCLUDED.category_name, silver.businesses.category_name),
-          categories          = COALESCE(EXCLUDED.categories, silver.businesses.categories),
+          category_name       = COALESCE(EXCLUDED.category_name, staging.businesses.category_name),
+          categories          = COALESCE(EXCLUDED.categories, staging.businesses.categories),
           is_main             = EXCLUDED.is_main,
-          rating              = COALESCE(EXCLUDED.rating, silver.businesses.rating),
-          reviews_count       = COALESCE(EXCLUDED.reviews_count, silver.businesses.reviews_count),
-          lat                 = COALESCE(EXCLUDED.lat, silver.businesses.lat),
-          lng                 = COALESCE(EXCLUDED.lng, silver.businesses.lng),
-          address             = COALESCE(EXCLUDED.address, silver.businesses.address),
-          street              = COALESCE(EXCLUDED.street, silver.businesses.street),
-          neighborhood        = COALESCE(EXCLUDED.neighborhood, silver.businesses.neighborhood),
-          city                = COALESCE(EXCLUDED.city, silver.businesses.city),
-          state               = COALESCE(EXCLUDED.state, silver.businesses.state),
-          postal_code         = COALESCE(EXCLUDED.postal_code, silver.businesses.postal_code),
-          country_code        = COALESCE(EXCLUDED.country_code, silver.businesses.country_code),
-          image_url           = COALESCE(EXCLUDED.image_url, silver.businesses.image_url),
-          gmaps_url           = COALESCE(EXCLUDED.gmaps_url, silver.businesses.gmaps_url),
+          rating              = COALESCE(EXCLUDED.rating, staging.businesses.rating),
+          reviews_count       = COALESCE(EXCLUDED.reviews_count, staging.businesses.reviews_count),
+          lat                 = COALESCE(EXCLUDED.lat, staging.businesses.lat),
+          lng                 = COALESCE(EXCLUDED.lng, staging.businesses.lng),
+          address             = COALESCE(EXCLUDED.address, staging.businesses.address),
+          street              = COALESCE(EXCLUDED.street, staging.businesses.street),
+          neighborhood        = COALESCE(EXCLUDED.neighborhood, staging.businesses.neighborhood),
+          city                = COALESCE(EXCLUDED.city, staging.businesses.city),
+          state               = COALESCE(EXCLUDED.state, staging.businesses.state),
+          postal_code         = COALESCE(EXCLUDED.postal_code, staging.businesses.postal_code),
+          country_code        = COALESCE(EXCLUDED.country_code, staging.businesses.country_code),
+          image_url           = COALESCE(EXCLUDED.image_url, staging.businesses.image_url),
+          gmaps_url           = COALESCE(EXCLUDED.gmaps_url, staging.businesses.gmaps_url),
           permanently_closed  = EXCLUDED.permanently_closed,
           temporarily_closed  = EXCLUDED.temporarily_closed,
           updated_at          = NOW()
@@ -230,15 +230,15 @@ def clean_reviews(
     business_map: dict[str, int] | None = None,
     batch_size: int = 500,
 ) -> int:
-    """Bersihkan ulasan Bronze yang belum ada di silver.reviews_cleaned."""
+    """Bersihkan ulasan Raw yang belum ada di staging.reviews_cleaned."""
     if business_map is None:
         with conn.cursor() as cur:
-            cur.execute("SELECT place_id, id FROM silver.businesses")
+            cur.execute("SELECT place_id, id FROM staging.businesses")
             business_map = {row[0]: row[1] for row in cur.fetchall()}
 
     insert_sql = """
-        INSERT INTO silver.reviews_cleaned (
-          bronze_id, business_id, external_review_id, reviewer_anon_id,
+        INSERT INTO staging.reviews_cleaned (
+          raw_id, business_id, external_review_id, reviewer_anon_id,
           is_local_guide, reviewer_total_reviews, stars, likes_count,
           rating_makanan, rating_layanan, rating_suasana,
           original_text, translated_text, clean_text,
@@ -260,8 +260,8 @@ def clean_reviews(
         cur.execute(
             """
             SELECT b.id, b.external_review_id, b.place_id, b.reviewer_anon_id, b.raw_payload
-              FROM bronze.raw_apify_reviews b
-              LEFT JOIN silver.reviews_cleaned s
+              FROM raw.raw_apify_reviews b
+              LEFT JOIN staging.reviews_cleaned s
                 ON s.external_review_id = b.external_review_id
              WHERE s.id IS NULL
              ORDER BY b.id ASC
@@ -282,7 +282,7 @@ def clean_reviews(
         conn.commit()
         return count
 
-    for bronze_id, ext_id, place_id, anon_id, payload in pending:
+    for raw_id, ext_id, place_id, anon_id, payload in pending:
         if ext_id in seen_ext_ids:
             continue
         business_id = business_map.get(place_id)
@@ -310,7 +310,7 @@ def clean_reviews(
 
         buf.append(
             (
-                bronze_id,
+                raw_id,
                 business_id,
                 ext_id,
                 anon_id,

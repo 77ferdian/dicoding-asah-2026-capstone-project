@@ -82,7 +82,7 @@ Pembaruan pada modul `gen-ai/` menghadirkan beberapa kapabilitas baru:
 - Mengosongkan nilai awal (`''`) kolom **Username** dan **Password** pada `LoginPage.jsx` agar form login tidak lagi terisi otomatis saat dibuka.
 
 ### E. Perbaikan Koordinat Resmi UMKM & Kompetitor pada Fitur Ekspansi Cabang & Benchmarking
-- Sebelumnya koordinat **Bakso Lintang** masih menggunakan angka placeholder pusat kota Surabaya (`-7.2575, 112.7521` / `-7.2500, 112.7500`) dan `seedFromPackage.js` belum mengisi kolom `lat`, `lng`, serta `address` pada `silver.businesses`.
+- Sebelumnya koordinat **Bakso Lintang** masih menggunakan angka placeholder pusat kota Surabaya (`-7.2575, 112.7521` / `-7.2500, 112.7500`) dan `seedFromPackage.js` belum mengisi kolom `lat`, `lng`, serta `address` pada `staging.businesses`.
 - Mengambil koordinat dan alamat resmi Google Maps berdasarkan `placeId` dataset (`ChIJHzk2Xk_71y0RP_-DtaUrqB8`):
   - **Bakso Lintang (Pusat)**: `lat: -7.3175289, lng: 112.722269` — *Jl. Ketintang Madya II No.1B, Karah, Kec. Jambangan, Surabaya, Jawa Timur 60232*.
   - Beserta 5 kompetitor resmi (*Bakso Mas Roy*, *Bakso Omen Again*, *Bakso Pratama*, *Bakso So'un & Mie Ayam "Mojopahit"*, dan *Bakso Solo & Mie Ayam Bakso Goyang Lidah Pak Tris*).
@@ -90,8 +90,8 @@ Pembaruan pada modul `gen-ai/` menghadirkan beberapa kapabilitas baru:
 
 ### F. Optimasi Caching 2 Tingkat (Redis + PostgreSQL) untuk Penghematan Kuota Places API, Apify, & Gemini
 - **Peta Utama (`getMapData`) & Geocode (`geocodeAddress`)**: Kini disimpan di Redis (6–24 jam) sekaligus di tabel PostgreSQL `public.ai_cache` (7–30 hari) sehingga tetap hemat kuota walau Redis/server di-restart, serta tidak lagi terhapus saat menambah/menghapus kandidat cabang.
-- **Analisis Kandidat (`analyzeCandidate`)**: Membaca ulang daftar `nearby_competitors` dari Redis (24 jam) atau PostgreSQL `gold.expansion_analyses` (7 hari) sebelum memanggil Google Places API. Saat pengguna klik ulang kandidat atau menggeser slider bobot (`WeightEditor`), skor langsung dihitung ulang di memori (`< 5 ms`, **0 kuota Places API**) dan melakukan `UPDATE` baris analisis tanpa menduplikasi data di database.
-- **Scraping Apify & Rekomendasi AI (`scrapePlaceReviews` & `generateInsight`)**: Hasil scraping Apify di-cache per `placeId` selama 7 hari di `public.ai_cache`, dan `ai_recommendation` dibaca kembali dari `gold.expansion_analyses` / Redis serta otomatis dimuat di `AiInsightPanel.jsx` saat kandidat dipilih (**0 kredit Apify & 0 token Gemini** untuk pembukaan berikutnya, kecuali pengguna menekan tombol **Buat Ulang** / `forceRefresh: true`).
+- **Analisis Kandidat (`analyzeCandidate`)**: Membaca ulang daftar `nearby_competitors` dari Redis (24 jam) atau PostgreSQL `analytics.expansion_analyses` (7 hari) sebelum memanggil Google Places API. Saat pengguna klik ulang kandidat atau menggeser slider bobot (`WeightEditor`), skor langsung dihitung ulang di memori (`< 5 ms`, **0 kuota Places API**) dan melakukan `UPDATE` baris analisis tanpa menduplikasi data di database.
+- **Scraping Apify & Rekomendasi AI (`scrapePlaceReviews` & `generateInsight`)**: Hasil scraping Apify di-cache per `placeId` selama 7 hari di `public.ai_cache`, dan `ai_recommendation` dibaca kembali dari `analytics.expansion_analyses` / Redis serta otomatis dimuat di `AiInsightPanel.jsx` saat kandidat dipilih (**0 kredit Apify & 0 token Gemini** untuk pembukaan berikutnya, kecuali pengguna menekan tombol **Buat Ulang** / `forceRefresh: true`).
 
 ### G. Penambahan Masa Berlaku (Expiration) pada JWT Refresh Token
 - Sebelumnya pada `backend/src/utils/tokenManager.js`, hanya **Access Token** yang memiliki `expiresIn` (`ACCESS_TOKEN_AGE=900` / 15 menit), sedangkan **Refresh Token** ditandatangani tanpa klaim `exp` (berlaku tanpa batas waktu).

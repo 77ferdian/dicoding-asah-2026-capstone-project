@@ -1,4 +1,4 @@
-"""CLI orchestrator pipeline Medallion (Bronze -> Silver -> Gold)."""
+"""CLI orchestrator pipeline Medallion (Raw -> Staging -> Analytics)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from pipeline.bronze import ingest_apify, ingest_csv
+from pipeline.raw import ingest_apify, ingest_csv
 from pipeline.config import (
     BATCH_SIZE,
     MAIN_PLACE_ID,
@@ -16,23 +16,23 @@ from pipeline.config import (
     get_default_csv_paths,
 )
 from pipeline.db import get_connection, run_migration
-from pipeline.gold import run_absa
-from pipeline.refresh import refresh_gold_views
-from pipeline.silver import clean_reviews, upsert_businesses
+from pipeline.analytics import run_absa
+from pipeline.refresh import refresh_analytics_views
+from pipeline.staging import clean_reviews, upsert_businesses
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="ETL Pipeline Medallion (Bronze -> Silver -> Gold) Lintang Bakso"
+        description="ETL Pipeline Medallion (Raw -> Staging -> Analytics) Lintang Bakso"
     )
     parser.add_argument(
         "--source",
         choices=("csv", "apify"),
-        help="Sumber data untuk stage Bronze (wajib jika stage=bronze atau stage=all)",
+        help="Sumber data untuk stage Raw (wajib jika stage=raw atau stage=all)",
     )
     parser.add_argument(
         "--stage",
-        choices=("all", "bronze", "silver", "gold", "refresh"),
+        choices=("all", "raw", "staging", "analytics", "refresh"),
         default="all",
         help="Tahap pipeline yang dijalankan (default: all)",
     )
@@ -83,8 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.stage in ("all", "bronze") and not args.source:
-        parser.error("--source (csv|apify) wajib diisi saat --stage adalah all atau bronze")
+    if args.stage in ("all", "raw") and not args.source:
+        parser.error("--source (csv|apify) wajib diisi saat --stage adalah all atau raw")
 
     result: dict[str, object] = {"stage": args.stage}
     with get_connection() as conn:
@@ -92,35 +92,35 @@ def main(argv: list[str] | None = None) -> int:
             run_migration(conn)
             result["migrated"] = True
 
-        if args.stage in ("all", "bronze"):
+        if args.stage in ("all", "raw"):
             if args.source == "csv":
                 paths = args.csv_paths or get_default_csv_paths()
-                result["bronze"] = ingest_csv(conn, paths)
+                result["raw"] = ingest_csv(conn, paths)
             else:
-                result["bronze"] = ingest_apify(
+                result["raw"] = ingest_apify(
                     conn, limit=args.limit, start_date=args.start_date
                 )
 
-        if args.stage in ("all", "silver"):
+        if args.stage in ("all", "staging"):
             biz_map = upsert_businesses(conn, main_place_id=MAIN_PLACE_ID)
             cleaned_count = clean_reviews(conn, business_map=biz_map)
-            result["silver"] = {
+            result["staging"] = {
                 "businesses": len(biz_map),
                 "reviews_inserted": cleaned_count,
             }
 
-        if args.stage in ("all", "gold"):
+        if args.stage in ("all", "analytics"):
             absa_count = run_absa(
                 conn,
                 min_confidence=args.min_confidence,
                 model_version=args.model_version,
             )
-            result["gold"] = {"absa_processed": absa_count}
+            result["analytics"] = {"absa_processed": absa_count}
             if args.with_competitor_summary:
                 result["gold_competitor_summary"] = "skipped (not implemented yet)"
 
-        if args.stage in ("all", "gold", "refresh"):
-            refresh_gold_views(conn, model_version=args.model_version)
+        if args.stage in ("all", "analytics", "refresh"):
+            refresh_analytics_views(conn, model_version=args.model_version)
             result["refreshed"] = True
 
     print(json.dumps(result, indent=2, default=str))

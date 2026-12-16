@@ -319,7 +319,7 @@ async function resolveMainBusiness() {
     const res = await pool.query(
       `SELECT place_id, name, address, lat::float AS lat, lng::float AS lng,
               rating::float AS rating, reviews_count
-       FROM silver.businesses
+       FROM staging.businesses
        WHERE is_main = TRUE
        LIMIT 1`
     );
@@ -477,7 +477,7 @@ async function analyzeCandidate(
       nearbyCompetitors = JSON.parse(cachedNearby);
       fromCache = true;
     } catch {
-      // Redis miss -> cek gold.expansion_analyses
+      // Redis miss -> cek analytics.expansion_analyses
     }
 
     try {
@@ -605,7 +605,7 @@ async function generateInsight(id, { userId = null, radius = 1000, forceRefresh 
       const cached = await cacheService.get(insightCacheKey);
       return { ...JSON.parse(cached), cached: true };
     } catch {
-      // Redis miss -> cek PostgreSQL gold.expansion_analyses
+      // Redis miss -> cek PostgreSQL analytics.expansion_analyses
     }
 
     try {

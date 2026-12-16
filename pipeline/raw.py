@@ -1,4 +1,4 @@
-"""Bronze layer ingestion: seed CSV Apify dan batch incremental Apify API."""
+"""Raw layer ingestion: seed CSV Apify dan batch incremental Apify API."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def _start_ingestion_run(
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO bronze.ingestion_runs (source, external_id, search_query, status)
+            INSERT INTO raw.ingestion_runs (source, external_id, search_query, status)
             VALUES (%s, %s, %s, 'running')
             RETURNING id::text
             """,
@@ -59,7 +59,7 @@ def _finish_ingestion_run(
     with conn.cursor() as cur:
         cur.execute(
             """
-            UPDATE bronze.ingestion_runs
+            UPDATE raw.ingestion_runs
                SET status = %s,
                    total_records = %s,
                    error_message = %s,
@@ -71,18 +71,18 @@ def _finish_ingestion_run(
     conn.commit()
 
 
-def _insert_bronze_rows(
+def _insert_raw_rows(
     conn: psycopg.Connection,
     run_id: str,
     rows: Iterable[dict[str, Any]],
     chunk_size: int = 500,
 ) -> tuple[int, int]:
-    """Strip PII, hash reviewerId, dan insert batch ke bronze.raw_apify_reviews.
+    """Strip PII, hash reviewerId, dan insert batch ke raw.raw_apify_reviews.
 
     Mengembalikan (total_seen, total_inserted).
     """
     sql = """
-        INSERT INTO bronze.raw_apify_reviews
+        INSERT INTO raw.raw_apify_reviews
           (ingestion_run_id, external_review_id, place_id, reviewer_anon_id, scraped_at, raw_payload)
         VALUES (%s::uuid, %s, %s, %s, %s, %s::jsonb)
         ON CONFLICT (external_review_id, scraped_at) DO NOTHING
@@ -132,7 +132,7 @@ def _insert_bronze_rows(
 def ingest_csv(
     conn: psycopg.Connection, csv_paths: list[Path], chunk_size: int = 500
 ) -> dict[str, Any]:
-    """Seed data awal dari file CSV Apify ke bronze.raw_apify_reviews."""
+    """Seed data awal dari file CSV Apify ke raw.raw_apify_reviews."""
     if not csv_paths:
         raise ValueError("Daftar csv_paths kosong; tidak ada file CSV untuk di-ingest.")
 
@@ -143,7 +143,7 @@ def ingest_csv(
         try:
             with path.open(encoding="utf-8-sig", newline="") as fp:
                 reader = csv.DictReader(fp)
-                seen, inserted = _insert_bronze_rows(
+                seen, inserted = _insert_raw_rows(
                     conn, run_id, reader, chunk_size=chunk_size
                 )
             _finish_ingestion_run(conn, run_id, status="success", total_records=seen)
@@ -167,10 +167,10 @@ def ingest_csv(
 
 
 def get_main_place_id(conn: psycopg.Connection, default: str = MAIN_PLACE_ID) -> str:
-    """Ambil place_id bisnis utama dari silver.businesses, fallback ke konstanta."""
+    """Ambil place_id bisnis utama dari staging.businesses, fallback ke konstanta."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT place_id FROM silver.businesses WHERE is_main = TRUE LIMIT 1"
+            "SELECT place_id FROM staging.businesses WHERE is_main = TRUE LIMIT 1"
         )
         row = cur.fetchone()
     return row[0] if row and row[0] else default
@@ -184,8 +184,8 @@ def get_latest_watermark(
         cur.execute(
             """
             SELECT MAX(r.review_date)
-              FROM silver.reviews_cleaned r
-              JOIN silver.businesses b ON b.id = r.business_id
+              FROM staging.reviews_cleaned r
+              JOIN staging.businesses b ON b.id = r.business_id
              WHERE b.place_id = %s
             """,
             (place_id,),
@@ -197,7 +197,7 @@ def get_latest_watermark(
         cur.execute(
             """
             SELECT MAX((raw_payload->>'publishedAtDate')::timestamptz)::date
-              FROM bronze.raw_apify_reviews
+              FROM raw.raw_apify_reviews
              WHERE place_id = %s
                AND raw_payload->>'publishedAtDate' IS NOT NULL
             """,
@@ -256,7 +256,7 @@ def ingest_apify(
     actor_id: str = ACTOR_ID,
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Ambil ulasan terbaru via Apify API lalu simpan ke bronze.raw_apify_reviews."""
+    """Ambil ulasan terbaru via Apify API lalu simpan ke raw.raw_apify_reviews."""
     place_id = get_main_place_id(conn)
     effective_start = start_date or get_latest_watermark(conn, place_id)
     query_desc = f"placeId={place_id},startDate={effective_start},limit={limit}"
@@ -271,7 +271,7 @@ def ingest_apify(
             actor_id=actor_id,
             client=client,
         )
-        seen, inserted = _insert_bronze_rows(conn, run_id, items)
+        seen, inserted = _insert_raw_rows(conn, run_id, items)
         _finish_ingestion_run(conn, run_id, status="success", total_records=seen)
         return {
             "run_id": run_id,

@@ -9,29 +9,29 @@
 
 ## 1. Gambaran Umum & Keputusan Arsitektur
 
-Database ini menggunakan pola **Medallion Architecture (Bronze → Silver → Gold)** melalui pemisahan **PostgreSQL `SCHEMA`** di dalam satu database sebagai *Single Source of Truth* untuk backend Express, service AI Python (`gen-ai`), dan dashboard Streamlit (`dashboard_capstone`).
+Database ini menggunakan pola **Medallion Architecture (Raw → Staging → Analytics)** melalui pemisahan **PostgreSQL `SCHEMA`** di dalam satu database sebagai *Single Source of Truth* untuk backend Express, service AI Python (`gen-ai`), dan dashboard Streamlit (`dashboard_capstone`).
 
 Keputusan desain yang disepakati pada skema ini:
 1. **Model ABSA Berbasis `gen-ai/src/predict.py`:** Hanya diterapkan pada bisnis utama (`is_main = TRUE`) untuk 4 aspek (`rasa`, `tempat`, `harga`, `pelayanan`) dengan output label `positive`, `negative`, `not_mentioned`, atau `uncertain` (berdasarkan ambang `min_confidence`), disertai `confidence` dan `scores` JSONB per kelas. **Tidak ada model sentimen keseluruhan terpisah.**
-2. **Tabel Terpadu Bisnis Utama & Kompetitor:** Data bisnis utama dan kompetitor disimpan dalam tabel yang sama di Bronze (`bronze.raw_apify_reviews`) dan Silver (`silver.businesses`, `silver.reviews_cleaned`) dengan pembeda flag `is_main`.
-3. **Evaluasi Kompetitor Berbasis Bintang & AI Generative:** Kompetitor tidak diproses model ABSA. Pembandingan kompetitor menggunakan distribusi & rata-rata **rating bintang (`stars`)** serta ringkasan AI Generative (`pros`, `cons`, `dominant_keywords`) di `gold.competitor_ai_summaries`.
+2. **Tabel Terpadu Bisnis Utama & Kompetitor:** Data bisnis utama dan kompetitor disimpan dalam tabel yang sama di Raw (`raw.raw_apify_reviews`) dan Staging (`staging.businesses`, `staging.reviews_cleaned`) dengan pembeda flag `is_main`.
+3. **Evaluasi Kompetitor Berbasis Bintang & AI Generative:** Kompetitor tidak diproses model ABSA. Pembandingan kompetitor menggunakan distribusi & rata-rata **rating bintang (`stars`)** serta ringkasan AI Generative (`pros`, `cons`, `dominant_keywords`) di `analytics.competitor_ai_summaries`.
 4. **Anonimisasi Reviewer Berbasis ID:** Identitas personal reviewer (`name`, `reviewerPhotoUrl`, `reviewerUrl`) tidak disimpan; identitas reviewer direpresentasikan oleh `reviewer_anon_id` hasil hash satu arah dari `reviewerId`.
 5. **Riwayat Chat AI Tersimpan:** Sesi dan histori tanya-jawab dari endpoint `POST /ai/chat` disimpan secara persisten di `public.ai_chat_sessions` dan `public.ai_chat_messages`.
-6. **Persistensi Ekspansi Cabang:** Kandidat titik lokasi cabang baru dan seluruh komponen skor (`total_score`, `score_label`, `breakdown`, `aspect_gap`, `nearby_competitors`, `ai_recommendation`) disimpan di layer `gold`.
+6. **Persistensi Ekspansi Cabang:** Kandidat titik lokasi cabang baru dan seluruh komponen skor (`total_score`, `score_label`, `breakdown`, `aspect_gap`, `nearby_competitors`, `ai_recommendation`) disimpan di layer `analytics`.
 
 ```mermaid
 flowchart LR
-    A["Apify Scraper (88 Kolom)"] -->|"Strip PII + Hash reviewerId"| B1["bronze.raw_apify_reviews"]
-    G["Google Places API"] --> B2["bronze.raw_google_places"]
-    B1 -->|"Cleaning & Deduplikasi"| S1["silver.businesses (is_main)"]
-    B1 -->|"Semi-Cleaning"| S2["silver.reviews_cleaned"]
+    A["Apify Scraper (88 Kolom)"] -->|"Strip PII + Hash reviewerId"| B1["raw.raw_apify_reviews"]
+    G["Google Places API"] --> B2["raw.raw_google_places"]
+    B1 -->|"Cleaning & Deduplikasi"| S1["staging.businesses (is_main)"]
+    B1 -->|"Semi-Cleaning"| S2["staging.reviews_cleaned"]
     B2 -->|"Normalisasi Kompetitor"| S1
 
-    S2 -->|"predict.py (is_main = TRUE)"| G1["gold.review_absa_runs & review_aspect_sentiments"]
-    S2 -->|"Gemini AI (Kompetitor)"| G2["gold.competitor_ai_summaries"]
-    S1 -->|"Google Places + Scoring"| G3["gold.expansion_candidates & expansion_analyses"]
+    S2 -->|"predict.py (is_main = TRUE)"| G1["analytics.review_absa_runs & review_aspect_sentiments"]
+    S2 -->|"Gemini AI (Kompetitor)"| G2["analytics.competitor_ai_summaries"]
+    S1 -->|"Google Places + Scoring"| G3["analytics.expansion_candidates & expansion_analyses"]
 
-    G1 --> MV["gold.mv_* & gold.v_*"]
+    G1 --> MV["analytics.mv_* & analytics.v_*"]
     S2 --> MV
     S1 --> MV
 
@@ -47,9 +47,9 @@ flowchart LR
 | Schema | Peran | Karakteristik Data | Konsumen Utama |
 | :--- | :--- | :--- | :--- |
 | **`public`** | Operasional aplikasi & *compatibility views* | Autentikasi, cache LLM, riwayat chat AI, serta view kompatibilitas `businesses` & `reviews` | Backend Express API (`Auth`, `Users`, `AiService`, `ReviewsRepository`, `CompetitorsRepository`) |
-| **`bronze`** | *Raw / Landing Zone* | *Immutable / Append-only*, payload JSON mentah (tanpa PII nama/foto/URL reviewer) + log batch scraping | Pipeline ETL / Scraper Apify & Google Places |
-| **`silver`** | *Semi-Cleaned & Normalized* | Data bersih, terdeduplikasi (`place_id`, `external_review_id`), tipe data terstruktur, reviewer teranonimkan | Pipeline `predict.py`, Analisis Bintang, AI Generative |
-| **`gold`** | *AI-Enriched & Analytics-Ready* | Prediksi ABSA `predict.py`, ringkasan kompetitor (`pros`/`cons`), analisis ekspansi lokasi, *Materialized Views* | Dashboard Streamlit (`dashboard_capstone`), Backend Express (`ExpansionService`) |
+| **`raw`** | *Raw / Landing Zone* | *Immutable / Append-only*, payload JSON mentah (tanpa PII nama/foto/URL reviewer) + log batch scraping | Pipeline ETL / Scraper Apify & Google Places |
+| **`staging`** | *Semi-Cleaned & Normalized* | Data bersih, terdeduplikasi (`place_id`, `external_review_id`), tipe data terstruktur, reviewer teranonimkan | Pipeline `predict.py`, Analisis Bintang, AI Generative |
+| **`analytics`** | *AI-Enriched & Analytics-Ready* | Prediksi ABSA `predict.py`, ringkasan kompetitor (`pros`/`cons`), analisis ekspansi lokasi, *Materialized Views* | Dashboard Streamlit (`dashboard_capstone`), Backend Express (`ExpansionService`) |
 
 ---
 
@@ -148,7 +148,7 @@ erDiagram
     }
     REVIEWS_CLEANED {
         bigserial id PK
-        bigint bronze_id FK
+        bigint raw_id FK
         int business_id FK
         varchar external_review_id UK
         varchar reviewer_anon_id
@@ -161,7 +161,7 @@ erDiagram
 
     REVIEW_ABSA_RUNS {
         bigserial id PK
-        bigint silver_review_id FK
+        bigint staging_review_id FK
         int business_id FK
         varchar model_version
         numeric min_confidence
@@ -171,7 +171,7 @@ erDiagram
     REVIEW_ASPECT_SENTIMENTS {
         bigserial id PK
         bigint absa_run_id FK
-        bigint silver_review_id FK
+        bigint staging_review_id FK
         int business_id FK
         varchar aspect
         varchar label
@@ -276,9 +276,9 @@ Menyimpan riwayat pertanyaan pengguna (`ChatIn`) dan jawaban terstruktur dari ch
 
 ---
 
-### B. Schema `bronze` (Raw / Landing Zone)
+### B. Schema `raw` (Raw / Landing Zone)
 
-#### 6. `bronze.ingestion_runs`
+#### 6. `raw.ingestion_runs`
 Log eksekusi pengambilan data (Apify, Google Places API, import CSV) untuk audit trail dan pelacakan batch.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
@@ -293,29 +293,29 @@ Log eksekusi pengambilan data (Apify, Google Places API, import CSV) untuk audit
 | `started_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu mulai |
 | `finished_at` | `TIMESTAMPTZ` | | Waktu selesai |
 
-#### 7. `bronze.raw_apify_reviews`
+#### 7. `raw.raw_apify_reviews`
 Menyimpan data mentah Apify Google Maps (88 kolom) dalam `JSONB`. **Catatan privasi:** sebelum di-insert ke `raw_payload`, field PII reviewer (`name`, `reviewerPhotoUrl`, `reviewerUrl`) dihapus dan `reviewerId` di-hash menjadi `reviewer_anon_id`.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID internal baris mentah |
-| `ingestion_run_id` | `UUID` | `FK -> bronze.ingestion_runs(id)` | Referensi batch ingestion |
+| `ingestion_run_id` | `UUID` | `FK -> raw.ingestion_runs(id)` | Referensi batch ingestion |
 | `external_review_id` | `VARCHAR(150)` | `NOT NULL` | Kolom `reviewId` dari Apify |
 | `place_id` | `VARCHAR(150)` | `NOT NULL` | Kolom `placeId` Google Maps dari Apify |
-| `reviewer_anon_id` | `VARCHAR(64)` | | Hash SHA-256 dari `reviewerId` (anonimisasi sejak Bronze) |
+| `reviewer_anon_id` | `VARCHAR(64)` | | Hash SHA-256 dari `reviewerId` (anonimisasi sejak Raw) |
 | `scraped_at` | `TIMESTAMPTZ` | | Kolom `scrapedAt` dari Apify |
 | `raw_payload` | `JSONB` | `NOT NULL` | Payload mentah Apify tanpa field PII reviewer |
 | `ingested_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu masuk ke database |
 
-- **Unique Constraint:** `uq_bronze_apify_review (external_review_id, scraped_at)` — mencegah duplikasi pada batch scrape yang sama.
+- **Unique Constraint:** `uq_raw_apify_review (external_review_id, scraped_at)` — mencegah duplikasi pada batch scrape yang sama.
 
-#### 8. `bronze.raw_google_places`
+#### 8. `raw.raw_google_places`
 Menyimpan respons JSON mentah dari Google Places API (`searchText`, `nearbySearch`, `placeDetails`) untuk fitur ekspansi cabang.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID internal |
-| `ingestion_run_id` | `UUID` | `FK -> bronze.ingestion_runs(id)` | Referensi batch API call |
+| `ingestion_run_id` | `UUID` | `FK -> raw.ingestion_runs(id)` | Referensi batch API call |
 | `endpoint_type` | `VARCHAR(50)` | `NOT NULL` | `'searchText'`, `'nearbySearch'`, atau `'placeDetails'` |
 | `query_text` | `TEXT` | | Teks pencarian (mis. `'bakso'` atau alamat kandidat) |
 | `query_lat` | `NUMERIC(10,7)` | | Latitude pusat pencarian |
@@ -327,9 +327,9 @@ Menyimpan respons JSON mentah dari Google Places API (`searchText`, `nearbySearc
 
 ---
 
-### C. Schema `silver` (Semi-Cleaned, Terpadu & Teranonimkan)
+### C. Schema `staging` (Semi-Cleaned, Terpadu & Teranonimkan)
 
-#### 9. `silver.businesses`
+#### 9. `staging.businesses`
 Master entitas usaha kuliner (**Bakso Lintang** dan seluruh **Kompetitor**) dalam satu tabel terpadu.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
@@ -361,14 +361,14 @@ Master entitas usaha kuliner (**Bakso Lintang** dan seluruh **Kompetitor**) dala
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu dibuat |
 | `updated_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu terakhir diperbarui |
 
-#### 10. `silver.reviews_cleaned`
+#### 10. `staging.reviews_cleaned`
 Tabel ulasan terpadu hasil *semi-cleaning* untuk bisnis utama maupun kompetitor. Identitas reviewer sepenuhnya anonim (`reviewer_anon_id`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID internal ulasan bersih |
-| `bronze_id` | `BIGINT` | `FK -> bronze.raw_apify_reviews(id)` | Lineage ke Bronze (`ON DELETE SET NULL`) |
-| `business_id` | `INTEGER` | `NOT NULL FK -> silver.businesses(id)` | Referensi ke bisnis (`ON DELETE CASCADE`) |
+| `raw_id` | `BIGINT` | `FK -> raw.raw_apify_reviews(id)` | Lineage ke Raw (`ON DELETE SET NULL`) |
+| `business_id` | `INTEGER` | `NOT NULL FK -> staging.businesses(id)` | Referensi ke bisnis (`ON DELETE CASCADE`) |
 | `external_review_id` | `VARCHAR(150)` | `UNIQUE NOT NULL` | `reviewId` dari Apify (anti-duplikasi) |
 | `reviewer_anon_id` | `VARCHAR(64)` | | ID anonim hasil hash SHA-256 dari `reviewerId` (tanpa nama/foto/URL) |
 | `is_local_guide` | `BOOLEAN` | `DEFAULT FALSE` | Status Local Guide (`isLocalGuide`) |
@@ -396,16 +396,16 @@ Tabel ulasan terpadu hasil *semi-cleaning* untuk bisnis utama maupun kompetitor.
 
 ---
 
-### D. Schema `gold` (Output `predict.py`, AI Summary & Ekspansi Lokasi)
+### D. Schema `analytics` (Output `predict.py`, AI Summary & Ekspansi Lokasi)
 
-#### 11. `gold.review_absa_runs`
+#### 11. `analytics.review_absa_runs`
 Header proses preprocessing & inferensi model ABSA dari `gen-ai/src/predict.py` (khusus ulasan `is_main = TRUE` dengan `cleaning_status = 'cleaned'`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID run ABSA per ulasan |
-| `silver_review_id` | `BIGINT` | `NOT NULL FK -> silver.reviews_cleaned(id)` | Referensi ulasan bersih (`ON DELETE CASCADE`) |
-| `business_id` | `INTEGER` | `NOT NULL FK -> silver.businesses(id)` | Referensi bisnis utama |
+| `staging_review_id` | `BIGINT` | `NOT NULL FK -> staging.reviews_cleaned(id)` | Referensi ulasan bersih (`ON DELETE CASCADE`) |
+| `business_id` | `INTEGER` | `NOT NULL FK -> staging.businesses(id)` | Referensi bisnis utama |
 | `model_version` | `VARCHAR(50)` | `NOT NULL DEFAULT 'v1.0'` | Versi model ABSA (`model_meta.json`) |
 | `min_confidence` | `NUMERIC(4,3)` | | Ambang `min_confidence` saat `predict.py` dijalankan (`NULL` jika tidak diset) |
 | `is_active` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Versi prediksi aktif untuk dashboard (maksimal 1 aktif per ulasan) |
@@ -413,18 +413,18 @@ Header proses preprocessing & inferensi model ABSA dari `gen-ai/src/predict.py` 
 | `processed_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu inferensi dijalankan |
 
 - **Unique Constraints:**
-  - `uq_gold_absa_run (silver_review_id, model_version)`
-  - `uq_gold_absa_one_active (silver_review_id) WHERE is_active = TRUE`
+  - `uq_analytics_absa_run (staging_review_id, model_version)`
+  - `uq_analytics_absa_one_active (staging_review_id) WHERE is_active = TRUE`
 
-#### 12. `gold.review_aspect_sentiments`
+#### 12. `analytics.review_aspect_sentiments`
 Menyimpan output langsung `ModelRegistry.analyze_many()` dari `gen-ai/src/predict.py` dalam format *long* (1 baris per `(ulasan, aspek)`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID internal |
-| `absa_run_id` | `BIGINT` | `NOT NULL FK -> gold.review_absa_runs(id)` | Referensi run ABSA (`ON DELETE CASCADE`) |
-| `silver_review_id` | `BIGINT` | `NOT NULL FK -> silver.reviews_cleaned(id)` | Referensi langsung ulasan bersih |
-| `business_id` | `INTEGER` | `NOT NULL FK -> silver.businesses(id)` | Referensi langsung bisnis |
+| `absa_run_id` | `BIGINT` | `NOT NULL FK -> analytics.review_absa_runs(id)` | Referensi run ABSA (`ON DELETE CASCADE`) |
+| `staging_review_id` | `BIGINT` | `NOT NULL FK -> staging.reviews_cleaned(id)` | Referensi langsung ulasan bersih |
+| `business_id` | `INTEGER` | `NOT NULL FK -> staging.businesses(id)` | Referensi langsung bisnis |
 | `aspect` | `VARCHAR(20)` | `NOT NULL CHECK (IN ('rasa','harga','pelayanan','tempat'))` | Nama aspek |
 | `label` | `VARCHAR(20)` | `NOT NULL CHECK (IN ('positive','negative','not_mentioned','uncertain'))` | Label asli keluaran `predict.py` |
 | `is_mentioned` | `BOOLEAN` | `GENERATED ALWAYS AS (label <> 'not_mentioned') STORED` | Otomatis `TRUE` untuk `positive`, `negative`, dan `uncertain` |
@@ -432,15 +432,15 @@ Menyimpan output langsung `ModelRegistry.analyze_many()` dari `gen-ai/src/predic
 | `confidence` | `NUMERIC(6,4)` | `NOT NULL` | Nilai `confidence` dari `predict.py` (0.0000 – 1.0000) |
 | `class_scores` | `JSONB` | `NOT NULL DEFAULT '{}'::jsonb` | Nilai `scores` per kelas dari `predict.py`, mis. `{"positive": 0.91, "negative": 0.04, "not_mentioned": 0.05}` |
 
-- **Unique Constraint:** `uq_gold_review_aspect (absa_run_id, aspect)`.
+- **Unique Constraint:** `uq_analytics_review_aspect (absa_run_id, aspect)`.
 
-#### 13. `gold.competitor_ai_summaries`
+#### 13. `analytics.competitor_ai_summaries`
 Menyimpan ringkasan kompetitor hasil AI Generative sesuai kontrak `GET /competitors/benchmarking` di `analytics-endpoints.md` (tanpa model ABSA).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `SERIAL` | `PRIMARY KEY` | ID internal |
-| `business_id` | `INTEGER` | `NOT NULL FK -> silver.businesses(id)` | Referensi ke kompetitor (`is_main = FALSE`) |
+| `business_id` | `INTEGER` | `NOT NULL FK -> staging.businesses(id)` | Referensi ke kompetitor (`is_main = FALSE`) |
 | `sample_size` | `INTEGER` | `NOT NULL DEFAULT 0` | Jumlah sampel ulasan bersih kompetitor (mis. 100 review terbaru) |
 | `pros` | `JSONB` | `NOT NULL DEFAULT '[]'::jsonb` | Daftar kelebihan kompetitor |
 | `cons` | `JSONB` | `NOT NULL DEFAULT '[]'::jsonb` | Daftar kekurangan kompetitor |
@@ -450,7 +450,7 @@ Menyimpan ringkasan kompetitor hasil AI Generative sesuai kontrak `GET /competit
 | `generated_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu ringkasan dibuat |
 | `expires_at` | `TIMESTAMPTZ` | | Waktu kedaluwarsa untuk regenerasi berkala |
 
-#### 14. `gold.expansion_candidates`
+#### 14. `analytics.expansion_candidates`
 Daftar kandidat titik lokasi cabang baru (persisten di DB menggantikan `candidatesStore` in-memory di `ExpansionService.js`).
 
 | Kolom | Tipe Data | Constraint | Keterangan |
@@ -464,13 +464,13 @@ Daftar kandidat titik lokasi cabang baru (persisten di DB menggantikan `candidat
 | `status` | `VARCHAR(30)` | `DEFAULT 'saved'` | `'saved'`, `'analyzed'`, `'archived'` |
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu kandidat disimpan |
 
-#### 15. `gold.expansion_analyses`
+#### 15. `analytics.expansion_analyses`
 Menyimpan output lengkap `analyzeCandidate()` dan `generateInsight()` dari `ExpansionService.js` beserta metrik tambahan untuk filtering.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `SERIAL` | `PRIMARY KEY` | ID hasil analisis |
-| `candidate_id` | `INTEGER` | `NOT NULL FK -> gold.expansion_candidates(id)` | Referensi kandidat (`ON DELETE CASCADE`) |
+| `candidate_id` | `INTEGER` | `NOT NULL FK -> analytics.expansion_candidates(id)` | Referensi kandidat (`ON DELETE CASCADE`) |
 | `radius_m` | `INTEGER` | `NOT NULL DEFAULT 1000` | Radius pencarian kompetitor (meter) |
 | `total_score` | `SMALLINT` | `NOT NULL CHECK (total_score BETWEEN 0 AND 100)` | Skor total kelayakan lokasi dari `ExpansionService.js` |
 | `score_label` | `VARCHAR(50)` | `NOT NULL` | `'Sangat Potensial'`, `'Potensial'`, `'Perlu Pertimbangan'`, `'Kurang Disarankan'` |
@@ -483,7 +483,7 @@ Menyimpan output lengkap `analyzeCandidate()` dan `generateInsight()` dari `Expa
 | `ai_recommendation` | `JSONB` | | Output `generateInsight()` (`summary`, `opportunities`, `risks`, `fieldVerification`, `fallback`) |
 | `analyzed_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | Waktu analisis dilakukan |
 
-#### 16. `gold.pipeline_runs`
+#### 16. `analytics.pipeline_runs`
 Mencatat log refresh pipeline (`lastRefreshedAt`) dan ringkasan audit kualitas data untuk dashboard Streamlit dan API `/reviews/summary`.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
@@ -491,7 +491,7 @@ Mencatat log refresh pipeline (`lastRefreshedAt`) dan ringkasan audit kualitas d
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID run |
 | `pipeline_name` | `VARCHAR(80)` | `NOT NULL` | Nama pipeline (mis. `'medallion_absa_refresh'`) |
 | `model_version` | `VARCHAR(50)` | | Versi model ABSA aktif |
-| `total_reviews` | `INTEGER` | | Total ulasan di Silver saat refresh |
+| `total_reviews` | `INTEGER` | | Total ulasan di Staging saat refresh |
 | `absa_reviews` | `INTEGER` | | Total ulasan dengan hasil ABSA aktif |
 | `quality_summary` | `JSONB` | `DEFAULT '{}'::jsonb` | Ringkasan audit kualitas data |
 | `status` | `VARCHAR(20)` | `NOT NULL DEFAULT 'success'` | `'success'` atau `'failed'` |
@@ -505,15 +505,15 @@ Mencatat log refresh pipeline (`lastRefreshedAt`) dan ringkasan audit kualitas d
 | :--- | :---: | :--- | :--- | :--- |
 | `public.users` → `public.ai_chat_sessions` | `1 : N` | `user_id` | `CASCADE` | Satu user memiliki banyak sesi riwayat chatbot. |
 | `public.ai_chat_sessions` → `public.ai_chat_messages` | `1 : N` | `session_id` | `CASCADE` | Satu sesi berisi urutan pesan user dan balasan asisten AI. |
-| `public.users` → `gold.expansion_candidates` | `1 : N` | `user_id` | `SET NULL` | User menyimpan kandidat lokasi cabang baru. |
-| `gold.expansion_candidates` → `gold.expansion_analyses` | `1 : N` | `candidate_id` | `CASCADE` | Satu kandidat dapat dianalisis ulang pada waktu/radius berbeda. |
-| `bronze.ingestion_runs` → `bronze.raw_apify_reviews` | `1 : N` | `ingestion_run_id` | `SET NULL` | Batch log scraping membawahi baris mentah Apify. |
-| `bronze.ingestion_runs` → `bronze.raw_google_places` | `1 : N` | `ingestion_run_id` | `SET NULL` | Batch log API membawahi respons mentah Google Places. |
-| `bronze.raw_apify_reviews` → `silver.reviews_cleaned` | `1 : 0..1` | `bronze_id` | `SET NULL` | Lineage baris mentah Apify ke ulasan terstruktur di Silver. |
-| `silver.businesses` → `silver.reviews_cleaned` | `1 : N` | `business_id` | `CASCADE` | Satu bisnis (utama/kompetitor) memiliki banyak ulasan bersih. |
-| `silver.businesses` → `gold.competitor_ai_summaries` | `1 : N` | `business_id` | `CASCADE` | Kompetitor memiliki histori ringkasan AI Generative (`pros`, `cons`). |
-| `silver.reviews_cleaned` → `gold.review_absa_runs` | `1 : N` | `silver_review_id` | `CASCADE` | Satu ulasan utama bisa memiliki riwayat beberapa `model_version` ABSA. |
-| `gold.review_absa_runs` → `gold.review_aspect_sentiments` | `1 : 4` | `absa_run_id` | `CASCADE` | Satu run ABSA menghasilkan tepat 4 baris aspek (`rasa`, `harga`, `pelayanan`, `tempat`). |
+| `public.users` → `analytics.expansion_candidates` | `1 : N` | `user_id` | `SET NULL` | User menyimpan kandidat lokasi cabang baru. |
+| `analytics.expansion_candidates` → `analytics.expansion_analyses` | `1 : N` | `candidate_id` | `CASCADE` | Satu kandidat dapat dianalisis ulang pada waktu/radius berbeda. |
+| `raw.ingestion_runs` → `raw.raw_apify_reviews` | `1 : N` | `ingestion_run_id` | `SET NULL` | Batch log scraping membawahi baris mentah Apify. |
+| `raw.ingestion_runs` → `raw.raw_google_places` | `1 : N` | `ingestion_run_id` | `SET NULL` | Batch log API membawahi respons mentah Google Places. |
+| `raw.raw_apify_reviews` → `staging.reviews_cleaned` | `1 : 0..1` | `raw_id` | `SET NULL` | Lineage baris mentah Apify ke ulasan terstruktur di Staging. |
+| `staging.businesses` → `staging.reviews_cleaned` | `1 : N` | `business_id` | `CASCADE` | Satu bisnis (utama/kompetitor) memiliki banyak ulasan bersih. |
+| `staging.businesses` → `analytics.competitor_ai_summaries` | `1 : N` | `business_id` | `CASCADE` | Kompetitor memiliki histori ringkasan AI Generative (`pros`, `cons`). |
+| `staging.reviews_cleaned` → `analytics.review_absa_runs` | `1 : N` | `staging_review_id` | `CASCADE` | Satu ulasan utama bisa memiliki riwayat beberapa `model_version` ABSA. |
+| `analytics.review_absa_runs` → `analytics.review_aspect_sentiments` | `1 : 4` | `absa_run_id` | `CASCADE` | Satu run ABSA menghasilkan tepat 4 baris aspek (`rasa`, `harga`, `pelayanan`, `tempat`). |
 
 ---
 
@@ -521,38 +521,38 @@ Mencatat log refresh pipeline (`lastRefreshedAt`) dan ringkasan audit kualitas d
 
 | Kelompok Kolom Apify | Non-Null (dari 1800) | Tujuan Layer | Perlakuan |
 | :--- | :---: | :--- | :--- |
-| Seluruh kolom non-PII (85 kolom) | — | **Bronze** (`raw_payload`) | Disimpan utuh dalam `JSONB` |
-| `name`, `reviewerPhotoUrl`, `reviewerUrl` (PII) | 1800 | **Dihapus sebelum Bronze** | Tidak disimpan demi privasi |
-| `reviewerId` | 1800 | **Bronze & Silver** (`reviewer_anon_id`) | Di-hash SHA-256 sebelum masuk DB |
-| `placeId`, `cid`, `businessProfileId`, `title`, `categoryName`, `categories/0..1`, `totalScore`, `reviewsCount`, `location/lat`, `location/lng`, `address`, `street`, `neighborhood`, `city`, `state`, `postalCode`, `countryCode`, `imageUrl`, `url`, `permanentlyClosed`, `temporarilyClosed` | 1800 | **Silver** (`silver.businesses`) | `title` → `name`, `totalScore` → `rating` |
-| `reviewId`, `isLocalGuide`, `reviewerNumberOfReviews`, `stars`, `likesCount`, `publishedAtDate`, `language`, `originalLanguage`, `reviewUrl` | 1294–1800 | **Silver** (`silver.reviews_cleaned`) | Identitas ulasan, rating bintang, & tanggal |
-| `text`, `textTranslated`, `responseFromOwnerText` | 1293, 68, 4 | **Silver** (`silver.reviews_cleaned`) | `original_text`, `translated_text`, dan `clean_text` |
-| `reviewDetailedRating/Makanan`, `.../Layanan`, `.../Suasana` | 980–991 | **Silver** (`silver.reviews_cleaned`) | `rating_makanan`, `rating_layanan`, `rating_suasana` |
-| `reviewContext/*` (17 kolom) | 1–478 | **Silver** (`review_context JSONB`) | Hanya key non-null yang disimpan ke JSONB |
-| `reviewImageUrls/0` s.d. `reviewImageUrls/16` (17 kolom) | 1–452 | **Silver** (`review_image_urls TEXT[]`) | Dipadatkan menjadi satu array |
-| `hotelStars`, `price`, `rating`, `responseFromOwnerDate`, `visitedIn` | **0** | **Diabaikan di Silver** | Kolom kosong; tetap terdokumentasi di Bronze `raw_payload` jika tidak null |
+| Seluruh kolom non-PII (85 kolom) | — | **Raw** (`raw_payload`) | Disimpan utuh dalam `JSONB` |
+| `name`, `reviewerPhotoUrl`, `reviewerUrl` (PII) | 1800 | **Dihapus sebelum Raw** | Tidak disimpan demi privasi |
+| `reviewerId` | 1800 | **Raw & Staging** (`reviewer_anon_id`) | Di-hash SHA-256 sebelum masuk DB |
+| `placeId`, `cid`, `businessProfileId`, `title`, `categoryName`, `categories/0..1`, `totalScore`, `reviewsCount`, `location/lat`, `location/lng`, `address`, `street`, `neighborhood`, `city`, `state`, `postalCode`, `countryCode`, `imageUrl`, `url`, `permanentlyClosed`, `temporarilyClosed` | 1800 | **Staging** (`staging.businesses`) | `title` → `name`, `totalScore` → `rating` |
+| `reviewId`, `isLocalGuide`, `reviewerNumberOfReviews`, `stars`, `likesCount`, `publishedAtDate`, `language`, `originalLanguage`, `reviewUrl` | 1294–1800 | **Staging** (`staging.reviews_cleaned`) | Identitas ulasan, rating bintang, & tanggal |
+| `text`, `textTranslated`, `responseFromOwnerText` | 1293, 68, 4 | **Staging** (`staging.reviews_cleaned`) | `original_text`, `translated_text`, dan `clean_text` |
+| `reviewDetailedRating/Makanan`, `.../Layanan`, `.../Suasana` | 980–991 | **Staging** (`staging.reviews_cleaned`) | `rating_makanan`, `rating_layanan`, `rating_suasana` |
+| `reviewContext/*` (17 kolom) | 1–478 | **Staging** (`review_context JSONB`) | Hanya key non-null yang disimpan ke JSONB |
+| `reviewImageUrls/0` s.d. `reviewImageUrls/16` (17 kolom) | 1–452 | **Staging** (`review_image_urls TEXT[]`) | Dipadatkan menjadi satu array |
+| `hotelStars`, `price`, `rating`, `responseFromOwnerDate`, `visitedIn` | **0** | **Diabaikan di Staging** | Kolom kosong; tetap terdokumentasi di Raw `raw_payload` jika tidak null |
 
 ---
 
 ## 7. Materialized Views & Analytical Views
 
-### A. Materialized Views (`gold.mv_*`)
-1. **`gold.mv_business_summary`**: Ringkasan per bisnis berbasis **bintang** (`average_stars`, `star_1_count` s.d. `star_5_count`, `positive_star_count` untuk `stars >= 4`, `positive_star_percentage`), `total_reviews`, `reviews_with_text`, `reviews_without_text`, `text_coverage_percent`, `reviews_with_absa`, `earliest_review`, `latest_review`, dan `active_review_years`. Menggantikan `business_summary.csv`, `business_comparison.csv`, dan menjadi sumber metrik kompetitor.
-2. **`gold.mv_daily_aggregation`**: Volume ulasan, `stars_sum`, `stars_count`, dan distribusi bintang harian per bisnis (`review_date_key`).
-3. **`gold.mv_daily_sentiment`**: Agregasi harian keluaran `predict.py` per aspek (`mentioned_reviews`, `not_mentioned_reviews`, `positive_reviews`, `negative_reviews`, `uncertain_reviews`, `average_confidence`).
+### A. Materialized Views (`analytics.mv_*`)
+1. **`analytics.mv_business_summary`**: Ringkasan per bisnis berbasis **bintang** (`average_stars`, `star_1_count` s.d. `star_5_count`, `positive_star_count` untuk `stars >= 4`, `positive_star_percentage`), `total_reviews`, `reviews_with_text`, `reviews_without_text`, `text_coverage_percent`, `reviews_with_absa`, `earliest_review`, `latest_review`, dan `active_review_years`. Menggantikan `business_summary.csv`, `business_comparison.csv`, dan menjadi sumber metrik kompetitor.
+2. **`analytics.mv_daily_aggregation`**: Volume ulasan, `stars_sum`, `stars_count`, dan distribusi bintang harian per bisnis (`review_date_key`).
+3. **`analytics.mv_daily_sentiment`**: Agregasi harian keluaran `predict.py` per aspek (`mentioned_reviews`, `not_mentioned_reviews`, `positive_reviews`, `negative_reviews`, `uncertain_reviews`, `average_confidence`).
 
-### B. Views Analitik (`gold.v_*`) untuk `dashboard_capstone`
-* **`gold.v_monthly_aggregation`** & **`gold.v_yearly_aggregation`**: Agregasi bulanan/tahunan (termasuk *weighted average* `average_stars`) dari `gold.mv_daily_aggregation`.
-* **`gold.v_aspect_summary`**: Ringkasan keseluruhan 4 aspek untuk bisnis utama (`positive_reviews`, `negative_reviews`, `not_mentioned_reviews`, `uncertain_reviews`, `average_confidence`).
-* **`gold.v_monthly_sentiment`** & **`gold.v_yearly_sentiment`**: Tren bulanan dan tahunan per aspek.
-* **`gold.v_classification_status`**: Distribusi label keluaran `predict.py` (`positive`, `negative`, `uncertain`) per aspek untuk ulasan yang menyebut aspek terkait.
-* **`gold.v_absa_long`**: Format long `(review, aspect)` siap pakai untuk drill-down dan halaman penelusuran ulasan (`'Positif'`, `'Negatif'`, `'Tidak dibahas'`, `'Belum terklasifikasi'`).
-* **`gold.v_historical_reviews`**: Seluruh ulasan (utama & kompetitor) lengkap dengan `stars`, `has_text`, `has_absa`, dan pemecahan tanggal (`review_year`, `review_month`, `review_day`).
+### B. Views Analitik (`analytics.v_*`) untuk `dashboard_capstone`
+* **`analytics.v_monthly_aggregation`** & **`analytics.v_yearly_aggregation`**: Agregasi bulanan/tahunan (termasuk *weighted average* `average_stars`) dari `analytics.mv_daily_aggregation`.
+* **`analytics.v_aspect_summary`**: Ringkasan keseluruhan 4 aspek untuk bisnis utama (`positive_reviews`, `negative_reviews`, `not_mentioned_reviews`, `uncertain_reviews`, `average_confidence`).
+* **`analytics.v_monthly_sentiment`** & **`analytics.v_yearly_sentiment`**: Tren bulanan dan tahunan per aspek.
+* **`analytics.v_classification_status`**: Distribusi label keluaran `predict.py` (`positive`, `negative`, `uncertain`) per aspek untuk ulasan yang menyebut aspek terkait.
+* **`analytics.v_absa_long`**: Format long `(review, aspect)` siap pakai untuk drill-down dan halaman penelusuran ulasan (`'Positif'`, `'Negatif'`, `'Tidak dibahas'`, `'Belum terklasifikasi'`).
+* **`analytics.v_historical_reviews`**: Seluruh ulasan (utama & kompetitor) lengkap dengan `stars`, `has_text`, `has_absa`, dan pemecahan tanggal (`review_year`, `review_month`, `review_day`).
 
 ### C. Compatibility Views (`public.*`) untuk Backend Express
-* **`public.businesses`**: Mengarahkan `SELECT ... FROM businesses` ke `silver.businesses`.
-* **`public.reviews`**: Menggabungkan `silver.reviews_cleaned` dengan pivot 4 aspek (`aspect_rasa`, `aspect_harga`, `aspect_pelayanan`, `aspect_tempat`) dan `reviewer_anon_id AS reviewer`.
-  - **Catatan penting:** Kolom `sentiment` pada view ini diturunkan hanya sebagai helper kompatibilitas mundur bagi query lama (`ReviewsRepository.js` / `AiService.js`): untuk bisnis utama (`is_main = TRUE`) diturunkan dari agregasi 4 aspek, sedangkan untuk kompetitor (`is_main = FALSE`) bernilai `NULL` (karena kompetitor dievaluasi lewat **rating bintang** pada `gold.mv_business_summary` + ringkasan AI pada `gold.competitor_ai_summaries`).
+* **`public.businesses`**: Mengarahkan `SELECT ... FROM businesses` ke `staging.businesses`.
+* **`public.reviews`**: Menggabungkan `staging.reviews_cleaned` dengan pivot 4 aspek (`aspect_rasa`, `aspect_harga`, `aspect_pelayanan`, `aspect_tempat`) dan `reviewer_anon_id AS reviewer`.
+  - **Catatan penting:** Kolom `sentiment` pada view ini diturunkan hanya sebagai helper kompatibilitas mundur bagi query lama (`ReviewsRepository.js` / `AiService.js`): untuk bisnis utama (`is_main = TRUE`) diturunkan dari agregasi 4 aspek, sedangkan untuk kompetitor (`is_main = FALSE`) bernilai `NULL` (karena kompetitor dievaluasi lewat **rating bintang** pada `analytics.mv_business_summary` + ringkasan AI pada `analytics.competitor_ai_summaries`).
 
 ---
 
@@ -566,9 +566,9 @@ Mencatat log refresh pipeline (`lastRefreshedAt`) dan ringkasan audit kualitas d
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
-CREATE SCHEMA IF NOT EXISTS bronze;
-CREATE SCHEMA IF NOT EXISTS silver;
-CREATE SCHEMA IF NOT EXISTS gold;
+CREATE SCHEMA IF NOT EXISTS raw;
+CREATE SCHEMA IF NOT EXISTS staging;
+CREATE SCHEMA IF NOT EXISTS analytics;
 
 -- ============================================================
 -- 1. OPERATIONAL LAYER (schema: public)
@@ -622,9 +622,9 @@ CREATE INDEX IF NOT EXISTS idx_chat_sessions_user     ON public.ai_chat_sessions
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session  ON public.ai_chat_messages(session_id, created_at ASC);
 
 -- ============================================================
--- 2. BRONZE LAYER (Raw Scraping & API Landing Zone)
+-- 2. RAW LAYER (Raw Scraping & API Landing Zone)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS bronze.ingestion_runs (
+CREATE TABLE IF NOT EXISTS raw.ingestion_runs (
   id            UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
   source        VARCHAR(50)  NOT NULL CHECK (source IN ('apify_gmaps', 'google_places_api', 'csv_import')),
   external_id   VARCHAR(150),
@@ -637,21 +637,21 @@ CREATE TABLE IF NOT EXISTS bronze.ingestion_runs (
 );
 
 -- Catatan privasi: hapus field PII (name, reviewerPhotoUrl, reviewerUrl) sebelum insert ke raw_payload.
-CREATE TABLE IF NOT EXISTS bronze.raw_apify_reviews (
+CREATE TABLE IF NOT EXISTS raw.raw_apify_reviews (
   id                 BIGSERIAL    PRIMARY KEY,
-  ingestion_run_id   UUID         REFERENCES bronze.ingestion_runs(id) ON DELETE SET NULL,
+  ingestion_run_id   UUID         REFERENCES raw.ingestion_runs(id) ON DELETE SET NULL,
   external_review_id VARCHAR(150) NOT NULL,
   place_id           VARCHAR(150) NOT NULL,
   reviewer_anon_id   VARCHAR(64),
   scraped_at         TIMESTAMPTZ,
   raw_payload        JSONB        NOT NULL,
   ingested_at        TIMESTAMPTZ  DEFAULT NOW(),
-  CONSTRAINT uq_bronze_apify_review UNIQUE (external_review_id, scraped_at)
+  CONSTRAINT uq_raw_apify_review UNIQUE (external_review_id, scraped_at)
 );
 
-CREATE TABLE IF NOT EXISTS bronze.raw_google_places (
+CREATE TABLE IF NOT EXISTS raw.raw_google_places (
   id               BIGSERIAL    PRIMARY KEY,
-  ingestion_run_id UUID         REFERENCES bronze.ingestion_runs(id) ON DELETE SET NULL,
+  ingestion_run_id UUID         REFERENCES raw.ingestion_runs(id) ON DELETE SET NULL,
   endpoint_type    VARCHAR(50)  NOT NULL,
   query_text       TEXT,
   query_lat        NUMERIC(10,7),
@@ -662,14 +662,14 @@ CREATE TABLE IF NOT EXISTS bronze.raw_google_places (
   fetched_at       TIMESTAMPTZ  DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_bronze_apify_place_id  ON bronze.raw_apify_reviews(place_id);
-CREATE INDEX IF NOT EXISTS idx_bronze_apify_review_id ON bronze.raw_apify_reviews(external_review_id);
-CREATE INDEX IF NOT EXISTS idx_bronze_places_place_id ON bronze.raw_google_places(place_id);
+CREATE INDEX IF NOT EXISTS idx_raw_apify_place_id  ON raw.raw_apify_reviews(place_id);
+CREATE INDEX IF NOT EXISTS idx_raw_apify_review_id ON raw.raw_apify_reviews(external_review_id);
+CREATE INDEX IF NOT EXISTS idx_raw_places_place_id ON raw.raw_google_places(place_id);
 
 -- ============================================================
--- 3. SILVER LAYER (Semi-Cleaned, Terpadu & Teranonimkan)
+-- 3. STAGING LAYER (Semi-Cleaned, Terpadu & Teranonimkan)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS silver.businesses (
+CREATE TABLE IF NOT EXISTS staging.businesses (
   id                  SERIAL       PRIMARY KEY,
   place_id            VARCHAR(150) UNIQUE NOT NULL,
   cid                 BIGINT,
@@ -698,10 +698,10 @@ CREATE TABLE IF NOT EXISTS silver.businesses (
   updated_at          TIMESTAMPTZ  DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS silver.reviews_cleaned (
+CREATE TABLE IF NOT EXISTS staging.reviews_cleaned (
   id                     BIGSERIAL    PRIMARY KEY,
-  bronze_id              BIGINT       REFERENCES bronze.raw_apify_reviews(id) ON DELETE SET NULL,
-  business_id            INTEGER      NOT NULL REFERENCES silver.businesses(id) ON DELETE CASCADE,
+  raw_id              BIGINT       REFERENCES raw.raw_apify_reviews(id) ON DELETE SET NULL,
+  business_id            INTEGER      NOT NULL REFERENCES staging.businesses(id) ON DELETE CASCADE,
   external_review_id     VARCHAR(150) UNIQUE NOT NULL,
   reviewer_anon_id       VARCHAR(64),
   is_local_guide         BOOLEAN      DEFAULT FALSE,
@@ -731,33 +731,33 @@ CREATE TABLE IF NOT EXISTS silver.reviews_cleaned (
   created_at             TIMESTAMPTZ  DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_silver_biz_is_main     ON silver.businesses(is_main);
-CREATE INDEX IF NOT EXISTS idx_silver_rev_business_id ON silver.reviews_cleaned(business_id);
-CREATE INDEX IF NOT EXISTS idx_silver_rev_date        ON silver.reviews_cleaned(review_date);
-CREATE INDEX IF NOT EXISTS idx_silver_rev_status      ON silver.reviews_cleaned(cleaning_status);
-CREATE INDEX IF NOT EXISTS idx_silver_rev_stars       ON silver.reviews_cleaned(stars);
-CREATE INDEX IF NOT EXISTS idx_silver_rev_has_text    ON silver.reviews_cleaned(business_id, has_text);
+CREATE INDEX IF NOT EXISTS idx_staging_biz_is_main     ON staging.businesses(is_main);
+CREATE INDEX IF NOT EXISTS idx_staging_rev_business_id ON staging.reviews_cleaned(business_id);
+CREATE INDEX IF NOT EXISTS idx_staging_rev_date        ON staging.reviews_cleaned(review_date);
+CREATE INDEX IF NOT EXISTS idx_staging_rev_status      ON staging.reviews_cleaned(cleaning_status);
+CREATE INDEX IF NOT EXISTS idx_staging_rev_stars       ON staging.reviews_cleaned(stars);
+CREATE INDEX IF NOT EXISTS idx_staging_rev_has_text    ON staging.reviews_cleaned(business_id, has_text);
 
 -- ============================================================
--- 4. GOLD LAYER (Output predict.py, AI Summary & Ekspansi Lokasi)
+-- 4. ANALYTICS LAYER (Output predict.py, AI Summary & Ekspansi Lokasi)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS gold.review_absa_runs (
+CREATE TABLE IF NOT EXISTS analytics.review_absa_runs (
   id                BIGSERIAL    PRIMARY KEY,
-  silver_review_id  BIGINT       NOT NULL REFERENCES silver.reviews_cleaned(id) ON DELETE CASCADE,
-  business_id       INTEGER      NOT NULL REFERENCES silver.businesses(id) ON DELETE CASCADE,
+  staging_review_id  BIGINT       NOT NULL REFERENCES staging.reviews_cleaned(id) ON DELETE CASCADE,
+  business_id       INTEGER      NOT NULL REFERENCES staging.businesses(id) ON DELETE CASCADE,
   model_version     VARCHAR(50)  NOT NULL DEFAULT 'v1.0',
   min_confidence    NUMERIC(4,3),
   is_active         BOOLEAN      NOT NULL DEFAULT TRUE,
   preprocessed_text TEXT,
   processed_at      TIMESTAMPTZ  DEFAULT NOW(),
-  CONSTRAINT uq_gold_absa_run UNIQUE (silver_review_id, model_version)
+  CONSTRAINT uq_analytics_absa_run UNIQUE (staging_review_id, model_version)
 );
 
-CREATE TABLE IF NOT EXISTS gold.review_aspect_sentiments (
+CREATE TABLE IF NOT EXISTS analytics.review_aspect_sentiments (
   id               BIGSERIAL    PRIMARY KEY,
-  absa_run_id      BIGINT       NOT NULL REFERENCES gold.review_absa_runs(id) ON DELETE CASCADE,
-  silver_review_id BIGINT       NOT NULL REFERENCES silver.reviews_cleaned(id) ON DELETE CASCADE,
-  business_id      INTEGER      NOT NULL REFERENCES silver.businesses(id) ON DELETE CASCADE,
+  absa_run_id      BIGINT       NOT NULL REFERENCES analytics.review_absa_runs(id) ON DELETE CASCADE,
+  staging_review_id BIGINT       NOT NULL REFERENCES staging.reviews_cleaned(id) ON DELETE CASCADE,
+  business_id      INTEGER      NOT NULL REFERENCES staging.businesses(id) ON DELETE CASCADE,
   aspect           VARCHAR(20)  NOT NULL CHECK (aspect IN ('rasa', 'harga', 'pelayanan', 'tempat')),
   label            VARCHAR(20)  NOT NULL CHECK (label IN ('positive', 'negative', 'not_mentioned', 'uncertain')),
   is_mentioned     BOOLEAN      GENERATED ALWAYS AS (label <> 'not_mentioned') STORED,
@@ -766,12 +766,12 @@ CREATE TABLE IF NOT EXISTS gold.review_aspect_sentiments (
                    ) STORED,
   confidence       NUMERIC(6,4) NOT NULL,
   class_scores     JSONB        NOT NULL DEFAULT '{}'::jsonb,
-  CONSTRAINT uq_gold_review_aspect UNIQUE (absa_run_id, aspect)
+  CONSTRAINT uq_analytics_review_aspect UNIQUE (absa_run_id, aspect)
 );
 
-CREATE TABLE IF NOT EXISTS gold.competitor_ai_summaries (
+CREATE TABLE IF NOT EXISTS analytics.competitor_ai_summaries (
   id                SERIAL       PRIMARY KEY,
-  business_id       INTEGER      NOT NULL REFERENCES silver.businesses(id) ON DELETE CASCADE,
+  business_id       INTEGER      NOT NULL REFERENCES staging.businesses(id) ON DELETE CASCADE,
   sample_size       INTEGER      NOT NULL DEFAULT 0,
   pros              JSONB        NOT NULL DEFAULT '[]'::jsonb,
   cons              JSONB        NOT NULL DEFAULT '[]'::jsonb,
@@ -782,7 +782,7 @@ CREATE TABLE IF NOT EXISTS gold.competitor_ai_summaries (
   expires_at        TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS gold.expansion_candidates (
+CREATE TABLE IF NOT EXISTS analytics.expansion_candidates (
   id         SERIAL        PRIMARY KEY,
   user_id    VARCHAR(50)   REFERENCES public.users(id) ON DELETE SET NULL,
   label      VARCHAR(255)  NOT NULL,
@@ -793,9 +793,9 @@ CREATE TABLE IF NOT EXISTS gold.expansion_candidates (
   created_at TIMESTAMPTZ   DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS gold.expansion_analyses (
+CREATE TABLE IF NOT EXISTS analytics.expansion_analyses (
   id                    SERIAL       PRIMARY KEY,
-  candidate_id          INTEGER      NOT NULL REFERENCES gold.expansion_candidates(id) ON DELETE CASCADE,
+  candidate_id          INTEGER      NOT NULL REFERENCES analytics.expansion_candidates(id) ON DELETE CASCADE,
   radius_m              INTEGER      NOT NULL DEFAULT 1000,
   total_score           SMALLINT     NOT NULL CHECK (total_score BETWEEN 0 AND 100),
   score_label           VARCHAR(50)  NOT NULL,
@@ -809,7 +809,7 @@ CREATE TABLE IF NOT EXISTS gold.expansion_analyses (
   analyzed_at           TIMESTAMPTZ  DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS gold.pipeline_runs (
+CREATE TABLE IF NOT EXISTS analytics.pipeline_runs (
   id              BIGSERIAL    PRIMARY KEY,
   pipeline_name   VARCHAR(80)  NOT NULL,
   model_version   VARCHAR(50),
@@ -820,18 +820,18 @@ CREATE TABLE IF NOT EXISTS gold.pipeline_runs (
   finished_at     TIMESTAMPTZ  DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_gold_absa_active         ON gold.review_absa_runs(business_id) WHERE is_active = TRUE;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_gold_absa_one_active ON gold.review_absa_runs(silver_review_id) WHERE is_active = TRUE;
-CREATE INDEX IF NOT EXISTS idx_gold_asp_aspect          ON gold.review_aspect_sentiments(aspect, label);
-CREATE INDEX IF NOT EXISTS idx_gold_asp_review          ON gold.review_aspect_sentiments(silver_review_id);
-CREATE INDEX IF NOT EXISTS idx_gold_asp_business        ON gold.review_aspect_sentiments(business_id, aspect);
-CREATE INDEX IF NOT EXISTS idx_gold_comp_sum_biz        ON gold.competitor_ai_summaries(business_id, generated_at DESC);
-CREATE INDEX IF NOT EXISTS idx_gold_exp_analyses_cand   ON gold.expansion_analyses(candidate_id, analyzed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_absa_active         ON analytics.review_absa_runs(business_id) WHERE is_active = TRUE;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_analytics_absa_one_active ON analytics.review_absa_runs(staging_review_id) WHERE is_active = TRUE;
+CREATE INDEX IF NOT EXISTS idx_analytics_asp_aspect          ON analytics.review_aspect_sentiments(aspect, label);
+CREATE INDEX IF NOT EXISTS idx_analytics_asp_review          ON analytics.review_aspect_sentiments(staging_review_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_asp_business        ON analytics.review_aspect_sentiments(business_id, aspect);
+CREATE INDEX IF NOT EXISTS idx_analytics_comp_sum_biz        ON analytics.competitor_ai_summaries(business_id, generated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_exp_analyses_cand   ON analytics.expansion_analyses(candidate_id, analyzed_at DESC);
 
 -- ============================================================
--- 5. MATERIALIZED VIEWS & ANALYTICAL VIEWS (schema: gold)
+-- 5. MATERIALIZED VIEWS & ANALYTICAL VIEWS (schema: analytics)
 -- ============================================================
-CREATE MATERIALIZED VIEW IF NOT EXISTS gold.mv_business_summary AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_business_summary AS
 SELECT
   b.id AS business_id,
   b.place_id,
@@ -857,14 +857,14 @@ SELECT
   MIN(r.review_date) AS earliest_review,
   MAX(r.review_date) AS latest_review,
   COUNT(DISTINCT EXTRACT(YEAR FROM r.review_date))::int AS active_review_years
-FROM silver.businesses b
-LEFT JOIN silver.reviews_cleaned r ON r.business_id = b.id
-LEFT JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_active = TRUE
+FROM staging.businesses b
+LEFT JOIN staging.reviews_cleaned r ON r.business_id = b.id
+LEFT JOIN analytics.review_absa_runs ar ON ar.staging_review_id = r.id AND ar.is_active = TRUE
 GROUP BY b.id;
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_biz_summary_id ON gold.mv_business_summary(business_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_biz_summary_id ON analytics.mv_business_summary(business_id);
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS gold.mv_daily_aggregation AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_daily_aggregation AS
 SELECT
   b.id AS business_id,
   b.name AS business_title,
@@ -881,37 +881,37 @@ SELECT
   SUM(r.stars)::bigint AS stars_sum,
   COUNT(r.stars)::int AS stars_count,
   ROUND(AVG(r.stars), 4) AS average_stars
-FROM silver.reviews_cleaned r
-JOIN silver.businesses b ON b.id = r.business_id
-LEFT JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_active = TRUE
+FROM staging.reviews_cleaned r
+JOIN staging.businesses b ON b.id = r.business_id
+LEFT JOIN analytics.review_absa_runs ar ON ar.staging_review_id = r.id AND ar.is_active = TRUE
 WHERE r.review_date IS NOT NULL
 GROUP BY b.id, b.name, b.is_main, r.review_date;
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_daily_agg_pk ON gold.mv_daily_aggregation(business_id, review_date_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_daily_agg_pk ON analytics.mv_daily_aggregation(business_id, review_date_key);
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS gold.mv_daily_sentiment AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.mv_daily_sentiment AS
 SELECT
   ar.business_id,
   r.review_date AS period,
   EXTRACT(YEAR FROM r.review_date)::int AS review_year,
   to_char(r.review_date, 'YYYY-MM') AS year_month,
   asp.aspect,
-  COUNT(DISTINCT ar.silver_review_id)::int AS total_absa_reviews,
+  COUNT(DISTINCT ar.staging_review_id)::int AS total_absa_reviews,
   COUNT(*) FILTER (WHERE asp.is_mentioned)::int AS mentioned_reviews,
   COUNT(*) FILTER (WHERE NOT asp.is_mentioned)::int AS not_mentioned_reviews,
   COUNT(*) FILTER (WHERE asp.label = 'positive')::int AS positive_reviews,
   COUNT(*) FILTER (WHERE asp.label = 'negative')::int AS negative_reviews,
   COUNT(*) FILTER (WHERE asp.label = 'uncertain')::int AS unclassified_reviews,
   AVG(asp.confidence) AS average_confidence
-FROM gold.review_absa_runs ar
-JOIN silver.reviews_cleaned r ON r.id = ar.silver_review_id
-JOIN gold.review_aspect_sentiments asp ON asp.absa_run_id = ar.id
+FROM analytics.review_absa_runs ar
+JOIN staging.reviews_cleaned r ON r.id = ar.staging_review_id
+JOIN analytics.review_aspect_sentiments asp ON asp.absa_run_id = ar.id
 WHERE ar.is_active = TRUE AND r.review_date IS NOT NULL
 GROUP BY ar.business_id, r.review_date, asp.aspect;
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_daily_sent_pk ON gold.mv_daily_sentiment(business_id, period, aspect);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_daily_sent_pk ON analytics.mv_daily_sentiment(business_id, period, aspect);
 
-CREATE OR REPLACE VIEW gold.v_monthly_aggregation AS
+CREATE OR REPLACE VIEW analytics.v_monthly_aggregation AS
 SELECT
   business_id,
   business_title,
@@ -924,10 +924,10 @@ SELECT
   SUM(reviews_without_text)::int AS reviews_without_text,
   SUM(reviews_with_absa)::int AS reviews_with_absa,
   ROUND(SUM(stars_sum)::numeric / NULLIF(SUM(stars_count), 0), 4) AS average_stars
-FROM gold.mv_daily_aggregation
+FROM analytics.mv_daily_aggregation
 GROUP BY business_id, business_title, is_main, review_year, review_month, year_month;
 
-CREATE OR REPLACE VIEW gold.v_yearly_aggregation AS
+CREATE OR REPLACE VIEW analytics.v_yearly_aggregation AS
 SELECT
   business_id,
   business_title,
@@ -938,10 +938,10 @@ SELECT
   SUM(reviews_without_text)::int AS reviews_without_text,
   SUM(reviews_with_absa)::int AS reviews_with_absa,
   ROUND(SUM(stars_sum)::numeric / NULLIF(SUM(stars_count), 0), 4) AS average_stars
-FROM gold.mv_daily_aggregation
+FROM analytics.mv_daily_aggregation
 GROUP BY business_id, business_title, is_main, review_year;
 
-CREATE OR REPLACE VIEW gold.v_aspect_summary AS
+CREATE OR REPLACE VIEW analytics.v_aspect_summary AS
 SELECT
   asp.aspect,
   COUNT(*)::int AS total_reviews,
@@ -951,12 +951,12 @@ SELECT
   COUNT(*) FILTER (WHERE asp.label = 'negative')::int AS negative_reviews,
   COUNT(*) FILTER (WHERE asp.label = 'uncertain')::int AS unclassified_reviews,
   AVG(asp.confidence) AS average_confidence
-FROM gold.review_aspect_sentiments asp
-JOIN gold.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
-JOIN silver.businesses b ON b.id = asp.business_id AND b.is_main = TRUE
+FROM analytics.review_aspect_sentiments asp
+JOIN analytics.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
+JOIN staging.businesses b ON b.id = asp.business_id AND b.is_main = TRUE
 GROUP BY asp.aspect;
 
-CREATE OR REPLACE VIEW gold.v_yearly_sentiment AS
+CREATE OR REPLACE VIEW analytics.v_yearly_sentiment AS
 SELECT
   ds.review_year,
   ds.aspect,
@@ -964,11 +964,11 @@ SELECT
   SUM(ds.positive_reviews)::int AS positive_reviews,
   SUM(ds.negative_reviews)::int AS negative_reviews,
   SUM(ds.unclassified_reviews)::int AS unclassified_reviews
-FROM gold.mv_daily_sentiment ds
-JOIN silver.businesses b ON b.id = ds.business_id AND b.is_main = TRUE
+FROM analytics.mv_daily_sentiment ds
+JOIN staging.businesses b ON b.id = ds.business_id AND b.is_main = TRUE
 GROUP BY ds.review_year, ds.aspect;
 
-CREATE OR REPLACE VIEW gold.v_monthly_sentiment AS
+CREATE OR REPLACE VIEW analytics.v_monthly_sentiment AS
 SELECT
   ds.year_month,
   ds.aspect,
@@ -976,22 +976,22 @@ SELECT
   SUM(ds.positive_reviews)::int AS positive_reviews,
   SUM(ds.negative_reviews)::int AS negative_reviews,
   SUM(ds.unclassified_reviews)::int AS unclassified_reviews
-FROM gold.mv_daily_sentiment ds
-JOIN silver.businesses b ON b.id = ds.business_id AND b.is_main = TRUE
+FROM analytics.mv_daily_sentiment ds
+JOIN staging.businesses b ON b.id = ds.business_id AND b.is_main = TRUE
 GROUP BY ds.year_month, ds.aspect;
 
-CREATE OR REPLACE VIEW gold.v_classification_status AS
+CREATE OR REPLACE VIEW analytics.v_classification_status AS
 SELECT
   asp.aspect,
   asp.label AS classification_status,
   COUNT(*)::int AS review_count
-FROM gold.review_aspect_sentiments asp
-JOIN gold.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
-JOIN silver.businesses b ON b.id = asp.business_id AND b.is_main = TRUE
+FROM analytics.review_aspect_sentiments asp
+JOIN analytics.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
+JOIN staging.businesses b ON b.id = asp.business_id AND b.is_main = TRUE
 WHERE asp.is_mentioned = TRUE
 GROUP BY asp.aspect, asp.label;
 
-CREATE OR REPLACE VIEW gold.v_absa_long AS
+CREATE OR REPLACE VIEW analytics.v_absa_long AS
 SELECT
   r.external_review_id AS "reviewId",
   r.review_date AS date,
@@ -1009,12 +1009,12 @@ SELECT
   END AS result,
   asp.confidence,
   asp.label AS status
-FROM gold.review_aspect_sentiments asp
-JOIN gold.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
-JOIN silver.reviews_cleaned r ON r.id = asp.silver_review_id
-JOIN silver.businesses b ON b.id = r.business_id AND b.is_main = TRUE;
+FROM analytics.review_aspect_sentiments asp
+JOIN analytics.review_absa_runs ar ON ar.id = asp.absa_run_id AND ar.is_active = TRUE
+JOIN staging.reviews_cleaned r ON r.id = asp.staging_review_id
+JOIN staging.businesses b ON b.id = r.business_id AND b.is_main = TRUE;
 
-CREATE OR REPLACE VIEW gold.v_historical_reviews AS
+CREATE OR REPLACE VIEW analytics.v_historical_reviews AS
 SELECT
   b.place_id AS "placeId",
   r.external_review_id AS "reviewId",
@@ -1031,9 +1031,9 @@ SELECT
   r.stars,
   r.has_text,
   (ar.id IS NOT NULL) AS has_absa
-FROM silver.reviews_cleaned r
-JOIN silver.businesses b ON b.id = r.business_id
-LEFT JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_active = TRUE;
+FROM staging.reviews_cleaned r
+JOIN staging.businesses b ON b.id = r.business_id
+LEFT JOIN analytics.review_absa_runs ar ON ar.staging_review_id = r.id AND ar.is_active = TRUE;
 
 -- ============================================================
 -- 6. COMPATIBILITY VIEWS UNTUK BACKEND EXPRESS (schema: public)
@@ -1041,7 +1041,7 @@ LEFT JOIN gold.review_absa_runs ar ON ar.silver_review_id = r.id AND ar.is_activ
 CREATE OR REPLACE VIEW public.businesses AS
 SELECT
   id, name, is_main, rating, lat, lng, address, created_at
-FROM silver.businesses;
+FROM staging.businesses;
 
 CREATE OR REPLACE VIEW public.reviews AS
 SELECT
@@ -1066,11 +1066,11 @@ SELECT
   MAX(asp.sentiment) FILTER (WHERE asp.aspect = 'pelayanan') AS aspect_pelayanan,
   MAX(asp.sentiment) FILTER (WHERE asp.aspect = 'tempat')    AS aspect_tempat,
   r.created_at
-FROM silver.reviews_cleaned r
-JOIN silver.businesses b ON b.id = r.business_id
-LEFT JOIN gold.review_absa_runs ar
-  ON ar.silver_review_id = r.id AND ar.is_active = TRUE
-LEFT JOIN gold.review_aspect_sentiments asp
+FROM staging.reviews_cleaned r
+JOIN staging.businesses b ON b.id = r.business_id
+LEFT JOIN analytics.review_absa_runs ar
+  ON ar.staging_review_id = r.id AND ar.is_active = TRUE
+LEFT JOIN analytics.review_aspect_sentiments asp
   ON asp.absa_run_id = ar.id
 WHERE r.has_text = TRUE
 GROUP BY r.id, b.is_main;
@@ -1083,15 +1083,15 @@ GROUP BY r.id, b.is_main;
 Setiap kali proses *scraping* → *semi-cleaning* → *inferensi ABSA (`predict.py`)* selesai dijalankan, eksekusi perintah berikut untuk memperbarui *Materialized Views* dan mencatat waktu *last refresh*:
 
 ```sql
-REFRESH MATERIALIZED VIEW CONCURRENTLY gold.mv_business_summary;
-REFRESH MATERIALIZED VIEW CONCURRENTLY gold.mv_daily_aggregation;
-REFRESH MATERIALIZED VIEW CONCURRENTLY gold.mv_daily_sentiment;
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics.mv_business_summary;
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics.mv_daily_aggregation;
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics.mv_daily_sentiment;
 
-INSERT INTO gold.pipeline_runs (pipeline_name, model_version, total_reviews, absa_reviews, status)
+INSERT INTO analytics.pipeline_runs (pipeline_name, model_version, total_reviews, absa_reviews, status)
 SELECT
   'medallion_absa_refresh',
   'v1.0',
-  (SELECT COUNT(*) FROM silver.reviews_cleaned),
-  (SELECT COUNT(*) FROM gold.review_absa_runs WHERE is_active = TRUE),
+  (SELECT COUNT(*) FROM staging.reviews_cleaned),
+  (SELECT COUNT(*) FROM analytics.review_absa_runs WHERE is_active = TRUE),
   'success';
 ```

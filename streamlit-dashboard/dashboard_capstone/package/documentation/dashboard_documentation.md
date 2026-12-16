@@ -117,7 +117,7 @@ Kolom `absa_teacher_confidence_*` berisi skor confidence teacher model jika
 tersedia. Skor tersebut menunjukkan tingkat keyakinan model, bukan akurasi
 terhadap ground-truth atau label manusia.
 
-Proyek ini tidak menggunakan gold-standard human labels untuk mengklaim
+Proyek ini tidak menggunakan analytics-standard human labels untuk mengklaim
 akurasi klasifikasi berdasarkan penilaian manusia.
 
 ### 5.6 Competitor Comparison

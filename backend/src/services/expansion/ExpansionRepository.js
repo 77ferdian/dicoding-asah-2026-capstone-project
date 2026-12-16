@@ -2,17 +2,17 @@ const pool = require('../../utils/dbPool');
 
 /**
  * Repository untuk persistensi kandidat dan hasil analisis ekspansi cabang
- * pada schema gold (gold.expansion_candidates & gold.expansion_analyses).
+ * pada schema analytics (analytics.expansion_candidates & analytics.expansion_analyses).
  */
 class ExpansionRepository {
   async listCandidates(userId = null) {
     const query = userId
       ? `SELECT id, user_id, label, place_id, lat::float AS lat, lng::float AS lng, status, created_at AS "addedAt"
-         FROM gold.expansion_candidates
+         FROM analytics.expansion_candidates
          WHERE user_id = $1 OR user_id IS NULL
          ORDER BY created_at DESC`
       : `SELECT id, user_id, label, place_id, lat::float AS lat, lng::float AS lng, status, created_at AS "addedAt"
-         FROM gold.expansion_candidates
+         FROM analytics.expansion_candidates
          ORDER BY created_at DESC`;
     const params = userId ? [userId] : [];
     const res = await pool.query(query, params);
@@ -30,7 +30,7 @@ class ExpansionRepository {
     }
 
     const res = await pool.query(
-      `INSERT INTO gold.expansion_candidates (user_id, label, place_id, lat, lng, status)
+      `INSERT INTO analytics.expansion_candidates (user_id, label, place_id, lat, lng, status)
        VALUES ($1, $2, $3, $4, $5, 'saved')
        RETURNING id, user_id, label, place_id, lat::float AS lat, lng::float AS lng, status, created_at AS "addedAt"`,
       [validUserId, label, placeId, lat, lng]
@@ -41,10 +41,10 @@ class ExpansionRepository {
   async getCandidateById(id, userId = null) {
     const query = userId
       ? `SELECT id, user_id, label, place_id, lat::float AS lat, lng::float AS lng, status, created_at AS "addedAt"
-         FROM gold.expansion_candidates
+         FROM analytics.expansion_candidates
          WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)`
       : `SELECT id, user_id, label, place_id, lat::float AS lat, lng::float AS lng, status, created_at AS "addedAt"
-         FROM gold.expansion_candidates
+         FROM analytics.expansion_candidates
          WHERE id = $1`;
     const params = userId ? [id, userId] : [id];
     const res = await pool.query(query, params);
@@ -53,10 +53,10 @@ class ExpansionRepository {
 
   async deleteCandidate(id, userId = null) {
     const query = userId
-      ? `DELETE FROM gold.expansion_candidates
+      ? `DELETE FROM analytics.expansion_candidates
          WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)
          RETURNING id`
-      : `DELETE FROM gold.expansion_candidates WHERE id = $1 RETURNING id`;
+      : `DELETE FROM analytics.expansion_candidates WHERE id = $1 RETURNING id`;
     const params = userId ? [id, userId] : [id];
     const res = await pool.query(query, params);
     return res.rowCount > 0;
@@ -89,7 +89,7 @@ class ExpansionRepository {
     const res = await pool.query(
       `SELECT id, candidate_id, radius_m, total_score, score_label,
               breakdown, aspect_gap, nearby_competitors, ai_recommendation, analyzed_at
-       FROM gold.expansion_analyses
+       FROM analytics.expansion_analyses
        WHERE candidate_id = $1
          AND radius_m = $2
          AND analyzed_at > NOW() - ($3 * INTERVAL '1 day')
@@ -118,7 +118,7 @@ class ExpansionRepository {
         : null;
 
     const existing = await pool.query(
-      `SELECT id FROM gold.expansion_analyses
+      `SELECT id FROM analytics.expansion_analyses
        WHERE candidate_id = $1 AND radius_m = $2
        ORDER BY analyzed_at DESC
        LIMIT 1`,
@@ -127,7 +127,7 @@ class ExpansionRepository {
 
     if (existing.rows.length > 0) {
       await pool.query(
-        `UPDATE gold.expansion_analyses
+        `UPDATE analytics.expansion_analyses
          SET total_score = $1,
              score_label = $2,
              breakdown = $3::jsonb,
@@ -151,7 +151,7 @@ class ExpansionRepository {
       );
     } else {
       await pool.query(
-        `INSERT INTO gold.expansion_analyses
+        `INSERT INTO analytics.expansion_analyses
           (candidate_id, radius_m, total_score, score_label, breakdown, aspect_gap, competitor_count, avg_competitor_rating, nearest_competitor_m, nearby_competitors)
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10::jsonb)`,
         [
@@ -170,7 +170,7 @@ class ExpansionRepository {
     }
 
     await pool.query(
-      `UPDATE gold.expansion_candidates SET status = 'analyzed' WHERE id = $1`,
+      `UPDATE analytics.expansion_candidates SET status = 'analyzed' WHERE id = $1`,
       [candidateId]
     );
   }
@@ -178,14 +178,14 @@ class ExpansionRepository {
   async saveAiRecommendation(candidateId, recommendation, radius = null) {
     const latest = radius
       ? await pool.query(
-          `SELECT id FROM gold.expansion_analyses
+          `SELECT id FROM analytics.expansion_analyses
            WHERE candidate_id = $1 AND radius_m = $2
            ORDER BY analyzed_at DESC
            LIMIT 1`,
           [candidateId, radius]
         )
       : await pool.query(
-          `SELECT id FROM gold.expansion_analyses
+          `SELECT id FROM analytics.expansion_analyses
            WHERE candidate_id = $1
            ORDER BY analyzed_at DESC
            LIMIT 1`,
@@ -193,7 +193,7 @@ class ExpansionRepository {
         );
     if (latest.rows.length > 0) {
       await pool.query(
-        `UPDATE gold.expansion_analyses SET ai_recommendation = $1::jsonb WHERE id = $2`,
+        `UPDATE analytics.expansion_analyses SET ai_recommendation = $1::jsonb WHERE id = $2`,
         [JSON.stringify(recommendation), latest.rows[0].id]
       );
     }

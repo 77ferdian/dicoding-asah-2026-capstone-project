@@ -30,7 +30,7 @@ Platform analitik berbasis web dan AI untuk membantu pemilik UMKM **Lintang Baks
        └── AI Bridge ─────────────────────► [ FastAPI ML & GenAI (gen-ai/) ] (port 8000)
                  │
                  ▼
-[ PostgreSQL (Medallion: bronze → silver → gold) ]
+[ PostgreSQL (Medallion: raw → staging → analytics) ]
 ```
 
 ---

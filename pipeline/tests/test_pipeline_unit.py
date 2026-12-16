@@ -7,11 +7,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from pipeline.bronze import fetch_apify_reviews
+from pipeline.raw import fetch_apify_reviews
 from pipeline.config import MAIN_PLACE_ID, get_default_csv_paths
-from pipeline.gold import ModelRegistry
+from pipeline.analytics import ModelRegistry
 from pipeline.pii import hash_reviewer, strip_pii
-from pipeline.silver import (
+from pipeline.staging import (
     _extract_categories,
     _extract_detailed_ratings,
     _extract_image_urls,

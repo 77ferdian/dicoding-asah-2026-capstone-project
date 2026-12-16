@@ -84,7 +84,7 @@ Konfigurasi:
 CHROMA_PATH=./chroma_db
 ```
 
-Ingest awal (fallback CSV `datasets/`; bentuk input kompatibel Medallion `silver.reviews_cleaned`, `silver.businesses`, `gold.competitor_ai_summaries`):
+Ingest awal (fallback CSV `datasets/`; bentuk input kompatibel Medallion `staging.reviews_cleaned`, `staging.businesses`, `analytics.competitor_ai_summaries`):
 
 ```bash
 python - <<'PY'
@@ -115,7 +115,7 @@ search_reviews(
 search_business_profiles(query="kelebihan kompetitor", k=3, filter_usaha="Mas Roy")
 ```
 
-Catatan skema DB final adalah `backend/database/MEDALLION_SCHEMA.md`; tabel relevan: `silver.reviews_cleaned`, `silver.businesses`, `gold.review_aspect_sentiments`, `gold.competitor_ai_summaries`. Sinkronisasi incremental masuk Task 7.
+Catatan skema DB final adalah `backend/database/MEDALLION_SCHEMA.md`; tabel relevan: `staging.reviews_cleaned`, `staging.businesses`, `analytics.review_aspect_sentiments`, `analytics.competitor_ai_summaries`. Sinkronisasi incremental masuk Task 7.
 
 ## 🚀 Cara Menjalankan API
 

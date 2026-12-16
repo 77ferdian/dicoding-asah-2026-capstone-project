@@ -1,4 +1,4 @@
-"""Utilitas privasi & anonimisasi data reviewer sebelum masuk Bronze/Silver."""
+"""Utilitas privasi & anonimisasi data reviewer sebelum masuk Raw/Staging."""
 
 from __future__ import annotations
 

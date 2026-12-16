@@ -1,4 +1,4 @@
-"""Gold layer enrichment: inferensi ABSA (ModelRegistry) untuk bisnis utama."""
+"""Analytics layer enrichment: inferensi ABSA (ModelRegistry) untuk bisnis utama."""
 
 from __future__ import annotations
 
@@ -28,15 +28,15 @@ def run_absa(
         cur.execute(
             """
             SELECT r.id, r.business_id, r.clean_text
-              FROM silver.reviews_cleaned r
-              JOIN silver.businesses b ON b.id = r.business_id
+              FROM staging.reviews_cleaned r
+              JOIN staging.businesses b ON b.id = r.business_id
              WHERE b.is_main = TRUE
                AND r.cleaning_status = 'cleaned'
                AND r.has_text = TRUE
                AND NOT EXISTS (
                  SELECT 1
-                   FROM gold.review_absa_runs ar
-                  WHERE ar.silver_review_id = r.id
+                   FROM analytics.review_absa_runs ar
+                  WHERE ar.staging_review_id = r.id
                     AND ar.model_version = %s
                )
              ORDER BY r.id ASC
@@ -60,21 +60,21 @@ def run_absa(
             for (silver_id, business_id, _), pred in zip(chunk, predictions):
                 cur.execute(
                     """
-                    UPDATE gold.review_absa_runs
+                    UPDATE analytics.review_absa_runs
                        SET is_active = FALSE
-                     WHERE silver_review_id = %s
+                     WHERE staging_review_id = %s
                        AND is_active = TRUE
                     """,
                     (silver_id,),
                 )
                 cur.execute(
                     """
-                    INSERT INTO gold.review_absa_runs (
-                      silver_review_id, business_id, model_version,
+                    INSERT INTO analytics.review_absa_runs (
+                      staging_review_id, business_id, model_version,
                       min_confidence, is_active, preprocessed_text
                     )
                     VALUES (%s, %s, %s, %s, TRUE, %s)
-                    ON CONFLICT (silver_review_id, model_version) DO NOTHING
+                    ON CONFLICT (staging_review_id, model_version) DO NOTHING
                     RETURNING id
                     """,
                     (
@@ -106,8 +106,8 @@ def run_absa(
                     )
                 cur.executemany(
                     """
-                    INSERT INTO gold.review_aspect_sentiments (
-                      absa_run_id, silver_review_id, business_id,
+                    INSERT INTO analytics.review_aspect_sentiments (
+                      absa_run_id, staging_review_id, business_id,
                       aspect, label, confidence, class_scores
                     )
                     VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)

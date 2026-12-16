@@ -34,7 +34,7 @@ class CompetitorsRepository {
   async enrichMissingAddressesInDb() {
     const missing = await pool.query(
       `SELECT id, place_id
-       FROM silver.businesses
+       FROM staging.businesses
        WHERE place_id IS NOT NULL
          AND (address IS NULL OR TRIM(address) = '' OR lat IS NULL OR lng IS NULL)`
     );
@@ -46,7 +46,7 @@ class CompetitorsRepository {
         const meta = await fetchPlaceMetaFromGoogle(row.place_id);
         if (!meta) continue;
         await pool.query(
-          `UPDATE silver.businesses
+          `UPDATE staging.businesses
            SET address = COALESCE($1, address),
                lat = COALESCE($2, lat),
                lng = COALESCE($3, lng),
@@ -62,7 +62,7 @@ class CompetitorsRepository {
     }
 
     if (updatedAny) {
-      await pool.query('REFRESH MATERIALIZED VIEW gold.mv_business_summary');
+      await pool.query('REFRESH MATERIALIZED VIEW analytics.mv_business_summary');
     }
     return updatedAny;
   }
@@ -82,10 +82,10 @@ class CompetitorsRepository {
 
     let payload;
     try {
-      // Pastikan alamat & koordinat di silver.businesses terisi dari Google Places API (cukup sekali, tersimpan permanen di DB)
+      // Pastikan alamat & koordinat di staging.businesses terisi dari Google Places API (cukup sekali, tersimpan permanen di DB)
       await this.enrichMissingAddressesInDb();
 
-      // Prioritaskan schema Medallion Gold (kompetitor dievaluasi via stars & AI pros/cons, bukan ABSA)
+      // Prioritaskan schema Medallion Analytics (kompetitor dievaluasi via stars & AI pros/cons, bukan ABSA)
       const medallionQuery = `
         SELECT
           m.business_id AS id,
@@ -100,10 +100,10 @@ class CompetitorsRepository {
           m.positive_star_percentage::float AS positive_percentage,
           cs.pros,
           cs.cons
-        FROM gold.mv_business_summary m
+        FROM analytics.mv_business_summary m
         LEFT JOIN LATERAL (
           SELECT pros, cons
-          FROM gold.competitor_ai_summaries s
+          FROM analytics.competitor_ai_summaries s
           WHERE s.business_id = m.business_id
           ORDER BY s.generated_at DESC
           LIMIT 1
@@ -137,7 +137,7 @@ class CompetitorsRepository {
         competitors: competitorRows.map(formatMedallion),
       };
     } catch {
-      // Fallback ke skema tabel public/compatibility lama bila gold.mv_business_summary belum ada
+      // Fallback ke skema tabel public/compatibility lama bila analytics.mv_business_summary belum ada
       const legacyQuery = `
         SELECT
           b.id,
