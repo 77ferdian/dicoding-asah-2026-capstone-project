@@ -12,9 +12,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/*
 
-# Install CPU-only PyTorch first to avoid ~2.5GB CUDA packages on AWS Free Tier
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
-
+# Install dependencies. Embedding memakai Gemini API, jadi PyTorch/sentence-transformers
+# tidak dibutuhkan (image jadi jauh lebih kecil untuk Free Tier).
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -23,6 +22,7 @@ COPY src/ ./src/
 COPY generative/ ./generative/
 COPY models/ ./models/
 COPY chroma_db/ ./chroma_db/
+COPY datasets/ ./datasets/
 
 RUN mkdir -p /app/logs
 

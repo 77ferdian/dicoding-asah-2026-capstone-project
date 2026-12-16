@@ -9,5 +9,6 @@ Sastrawi==1.0.1
 google-genai==3.7.0
 groq==1.7.0
 chromadb==0.6.3
-sentence-transformers==3.1.1
-# torch ikut terpasang sebagai dependency sentence-transformers
+# Catatan: embedding memakai Gemini `gemini-embedding-001` (bukan model lokal),
+# sehingga sentence-transformers + torch tidak diperlukan dan sengaja tidak dipasang
+# agar image tetap ringan untuk deploy Free Tier.
