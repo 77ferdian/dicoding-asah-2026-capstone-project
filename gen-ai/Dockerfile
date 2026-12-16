@@ -15,7 +15,10 @@ RUN apt-get update \
 # Install dependencies. Embedding memakai Gemini API, jadi PyTorch/sentence-transformers
 # tidak dibutuhkan (image jadi jauh lebih kecil untuk Free Tier).
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    # `kubernetes` (~126 MB) hanya dipakai chromadb untuk mode klaster k8s;
+    # kita pakai PersistentClient lokal, jadi aman dilepas.
+    && pip uninstall -y kubernetes
 
 COPY api/ ./api/
 COPY src/ ./src/
