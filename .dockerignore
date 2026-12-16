@@ -1,0 +1,32 @@
+# Root build context HANYA dipakai service `pipeline` (docker-compose.yml: context: .)
+# Tanpa file ini, seluruh repo (~6 GB, mayoritas gen-ai/.venv) dikirim ke Docker daemon
+# setiap kali build. Yang di-COPY oleh pipeline/Dockerfile hanya:
+#   pipeline/, gen-ai/src/, gen-ai/models/, backend/database/migrations/
+*
+!pipeline
+!gen-ai
+!backend
+
+# Jangan pernah ikut ke context (berat / rahasia)
+gen-ai/.venv
+gen-ai/.mypy_cache
+gen-ai/.pytest_cache
+gen-ai/.ruff_cache
+gen-ai/chroma_db
+gen-ai/datasets
+gen-ai/notebook
+gen-ai/notebooks
+gen-ai/tests
+gen-ai/logs
+gen-ai/resources
+gen-ai/docs
+backend/node_modules
+backend/coverage
+pipeline/__pycache__
+pipeline/.pytest_cache
+pipeline/tests
+**/*.pyc
+**/__pycache__
+**/.env
+**/.env.local
+**/.git

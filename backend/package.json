@@ -10,7 +10,6 @@
     "seed:data": "node database/scripts/seedFromPackage.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
     "apify-client": "^2.26.1",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
