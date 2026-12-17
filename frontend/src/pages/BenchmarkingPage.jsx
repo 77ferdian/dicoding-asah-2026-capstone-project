@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FiMapPin, FiStar, FiThumbsUp, FiAlertTriangle, FiExternalLink } from 'react-icons/fi';
+import { FiMapPin, FiStar, FiThumbsUp, FiAlertTriangle, FiExternalLink, FiShoppingBag } from 'react-icons/fi';
 import { useLocale } from '../contexts/LocaleContext';
 import { apiClient } from '../utils/api';
 import CompetitorBarChart from '../components/charts/CompetitorBarChart';
@@ -70,7 +70,8 @@ export default function BenchmarkingPage() {
       {/* Cards List: Main Business vs Competitors */}
       <div className="space-y-4">
         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <span>🏪 Rincian Profil Bisnis & Lokasi Geografis</span>
+          <FiShoppingBag className="text-orange-500 shrink-0" aria-hidden="true" />
+          <span>Rincian Profil Bisnis & Lokasi Geografis</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

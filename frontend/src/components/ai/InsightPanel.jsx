@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
-import { FiZap, FiCheckCircle, FiClock, FiAlertCircle } from 'react-icons/fi';
+import { FiZap, FiCheckCircle, FiClock, FiAlertCircle, FiInfo, FiBarChart2, FiTarget } from 'react-icons/fi';
 import { useLocale } from '../../contexts/LocaleContext';
 import { apiClient } from '../../utils/api';
 
@@ -70,8 +70,11 @@ export default function InsightPanel({ aspect, timeRange }) {
         {/* State Awal / Placeholder */}
         {!insight && !loading && (
           <div className="bg-slate-800/60 backdrop-blur-xs rounded-2xl p-6 border border-slate-700/60 text-center">
-            <p className="text-sm text-slate-400">
-              💡 Tekan tombol <strong className="text-white">"{t.btnGenerateAi}"</strong> untuk memulai sintesis otomatis ulasan pelanggan dan mendapatkan rekomendasi strategi perbaikan operasional untuk Lintang Bakso.
+            <p className="text-sm text-slate-400 flex items-start justify-center gap-2">
+              <FiInfo className="text-amber-400 text-base shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Tekan tombol <strong className="text-white">"{t.btnGenerateAi}"</strong> untuk memulai sintesis otomatis ulasan pelanggan dan mendapatkan rekomendasi strategi perbaikan operasional untuk Lintang Bakso.
+              </span>
             </p>
           </div>
         )}
@@ -95,7 +98,8 @@ export default function InsightPanel({ aspect, timeRange }) {
             {/* Executive Summary */}
             <div className="bg-slate-800/80 backdrop-blur-md rounded-2xl p-5 border border-slate-700/80">
               <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-2">
-                <span>📊 {t.executiveSummary}</span>
+                <FiBarChart2 className="text-sm shrink-0" aria-hidden="true" />
+                <span>{t.executiveSummary}</span>
               </h4>
               <p className="text-sm text-slate-200 leading-relaxed font-normal">
                 {insight.executiveSummary}
@@ -105,7 +109,8 @@ export default function InsightPanel({ aspect, timeRange }) {
             {/* Actionable Recommendations */}
             <div className="bg-slate-800/80 backdrop-blur-md rounded-2xl p-5 border border-slate-700/80">
               <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3 flex items-center gap-2">
-                <span>🎯 {t.actionableRecommendations}</span>
+                <FiTarget className="text-sm shrink-0" aria-hidden="true" />
+                <span>{t.actionableRecommendations}</span>
               </h4>
               <ul className="space-y-2.5">
                 {insight.actionableRecommendations?.map((rec, index) => (
