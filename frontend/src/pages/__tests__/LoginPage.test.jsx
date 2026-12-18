@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '../../contexts/ThemeContext';
 import { LocaleProvider } from '../../contexts/LocaleContext';
@@ -34,5 +34,29 @@ describe('LoginPage & apiClient._mockLogin', () => {
     expect(() =>
       apiClient._mockLogin({ username: 'owner_lintang', password: 'sandi_salah' })
     ).toThrow(/Nama pengguna atau kata sandi salah/i);
+  });
+
+  it('menampilkan foto outlet di panel kiri dan toggle visibilitas kata sandi', () => {
+    render(
+      <ThemeProvider>
+        <LocaleProvider>
+          <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <LoginPage />
+          </MemoryRouter>
+        </LocaleProvider>
+      </ThemeProvider>
+    );
+
+    const storefrontImg = screen.getByAltText('Outlet Lintang Bakso');
+    expect(storefrontImg).toHaveAttribute('src', '/lintang-bakso-storefront.jpeg');
+
+    const passwordInput = screen.getByPlaceholderText('••••••••');
+    expect(passwordInput).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tampilkan kata sandi' }));
+    expect(passwordInput).toHaveAttribute('type', 'text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sembunyikan kata sandi' }));
+    expect(passwordInput).toHaveAttribute('type', 'password');
   });
 });
