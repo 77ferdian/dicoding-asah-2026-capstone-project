@@ -7,7 +7,7 @@ const { cacheService } = require('../../src/services/cache/CacheService');
 
 const DATA_DIR = path.resolve(
   __dirname,
-  '../../../Asah Doc/dashboard_final_package-20261207T124117Z-1-001/dashboard_final_package/data'
+  '../../../dataset'
 );
 
 /**
