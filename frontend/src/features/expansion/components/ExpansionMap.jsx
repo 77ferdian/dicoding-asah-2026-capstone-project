@@ -14,6 +14,7 @@ import {
   InfoWindowF,
   CircleF,
 } from '@react-google-maps/api';
+import { FiMap, FiHome, FiStar, FiMapPin } from 'react-icons/fi';
 import { useTheme } from '../../../hooks/useTheme';
 
 const DARK_MAP_STYLES = [
@@ -163,8 +164,9 @@ export default function ExpansionMap({
           return (
             <div className="relative h-full w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm isolate">
               {addMode && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none">
-                  🗺️ Klik lokasi di peta untuk menambah kandidat
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none flex items-center gap-1.5">
+                  <FiMap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Klik lokasi di peta untuk menambah kandidat</span>
                 </div>
               )}
 
@@ -261,20 +263,23 @@ export default function ExpansionMap({
                     onCloseClick={() => setActiveInfo(null)}
                   >
                     <div className="text-xs min-w-[180px] max-w-[230px]">
-                      <strong className="text-orange-600">🍜 {activeInfo.data.name}</strong>
-                      <br />⭐ {activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan
+                      <div className="flex items-center gap-1 font-bold text-orange-600">
+                        <FiHome className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{activeInfo.data.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <FiStar className="w-3 h-3 fill-amber-400 text-amber-500 shrink-0" aria-hidden="true" />
+                        <span>{activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan</span>
+                      </div>
                       {activeInfo.data.address && (
-                        <>
-                          <br />
-                          <span className="text-[10px] text-slate-600 leading-snug">
-                            📍 {activeInfo.data.address}
-                          </span>
-                        </>
+                        <div className="flex items-start gap-1 mt-0.5 text-[10px] text-slate-600 leading-snug">
+                          <FiMapPin className="w-3 h-3 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{activeInfo.data.address}</span>
+                        </div>
                       )}
-                      <br />
-                      <span className="text-slate-500">
+                      <div className="mt-0.5 text-slate-500">
                         {activeInfo.type === 'main' ? 'Cabang Utama' : 'Cabang Eksisting'}
-                      </span>
+                      </div>
                       <AspectMiniList aspectScores={activeInfo.data.aspectScores} />
                     </div>
                   </InfoWindowF>
@@ -288,8 +293,10 @@ export default function ExpansionMap({
                   >
                     <div className="text-xs min-w-[170px]">
                       <strong>{activeInfo.data.name}</strong>
-                      <br />⭐ {activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan
-                      <br />
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <FiStar className="w-3 h-3 fill-amber-400 text-amber-500 shrink-0" aria-hidden="true" />
+                        <span>{activeInfo.data.rating} · {activeInfo.data.reviewCount} ulasan</span>
+                      </div>
                       <span className="text-slate-400">
                         Jarak: ~{activeInfo.data.distanceM} m dari pusat
                       </span>
@@ -320,8 +327,10 @@ export default function ExpansionMap({
                     onCloseClick={() => setActiveInfo(null)}
                   >
                     <div className="text-xs">
-                      <strong className="text-indigo-600">📍 {activeInfo.data.label}</strong>
-                      <br />
+                      <div className="flex items-center gap-1 font-bold text-indigo-600">
+                        <FiMapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{activeInfo.data.label}</span>
+                      </div>
                       <span className="text-[10px] text-slate-400">
                         {activeInfo.data.lat.toFixed(4)}, {activeInfo.data.lng.toFixed(4)}
                       </span>

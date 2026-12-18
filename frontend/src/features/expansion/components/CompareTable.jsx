@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import PropTypes from 'prop-types';
+import { FiMapPin, FiAward, FiArrowUp } from 'react-icons/fi';
 
 export default function CompareTable({ compareData, loading }) {
   if (loading) {
@@ -30,21 +31,31 @@ export default function CompareTable({ compareData, loading }) {
             </th>
             {compareData.map((d) => (
               <th key={d.candidate.id} className="px-4 py-3 text-center font-bold text-indigo-700 dark:text-indigo-400 whitespace-nowrap">
-                📍 {d.candidate.label}
+                <span className="inline-flex items-center justify-center gap-1">
+                  <FiMapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{d.candidate.label}</span>
+                </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           <tr className="bg-indigo-50 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900">
-            <td className="px-4 py-3 font-black text-slate-700 dark:text-slate-200">🏆 Skor Total</td>
+            <td className="px-4 py-3 font-black text-slate-700 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1.5">
+                <FiAward className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
+                <span>Skor Total</span>
+              </span>
+            </td>
             {compareData.map((d) => {
               const scores = compareData.map((x) => x.analysis?.totalScore ?? 0);
               const isMax = d.analysis?.totalScore === Math.max(...scores);
               return (
                 <td key={d.candidate.id} className={`px-4 py-3 text-center font-black text-lg ${isMax ? 'text-green-600 dark:text-green-400' : 'text-slate-700 dark:text-slate-200'}`}>
-                  {d.analysis?.totalScore ?? '—'}
-                  {isMax && <span className="ml-1 text-xs">🥇</span>}
+                  <span className="inline-flex items-center justify-center gap-1">
+                    <span>{d.analysis?.totalScore ?? '—'}</span>
+                    {isMax && <FiAward className="w-4 h-4 text-amber-500 shrink-0" aria-label="Skor tertinggi" />}
+                  </span>
                 </td>
               );
             })}
@@ -69,8 +80,10 @@ export default function CompareTable({ compareData, loading }) {
                   const isMax = typeof val === 'number' && val === max;
                   return (
                     <td key={d.candidate.id} className={`px-4 py-3 text-center font-semibold ${isMax ? 'text-green-600 dark:text-green-400 font-bold' : 'text-slate-600 dark:text-slate-300'}`}>
-                      {val}
-                      {isMax && <span className="ml-1">↑</span>}
+                      <span className="inline-flex items-center justify-center gap-0.5">
+                        <span>{val}</span>
+                        {isMax && <FiArrowUp className="w-3.5 h-3.5 shrink-0" aria-label="Nilai tertinggi" />}
+                      </span>
                     </td>
                   );
                 })}

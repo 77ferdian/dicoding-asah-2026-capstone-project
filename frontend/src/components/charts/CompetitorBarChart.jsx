@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
+import { FiStar } from 'react-icons/fi';
 import { useTheme } from '../../hooks/useTheme';
 
 export default function CompetitorBarChart({ mainBusiness, competitors = [] }) {
@@ -45,7 +46,10 @@ export default function CompetitorBarChart({ mainBusiness, competitors = [] }) {
             {data.name} {data.isMain && <span className="text-[10px] text-orange-400 font-semibold">(Lintang Bakso)</span>}
           </p>
           <p className="text-emerald-400">● Kepuasan Positif: {data.positiveRatio}%</p>
-          <p className="text-amber-400">★ Rating Google Maps: {data.rating} / 5.0</p>
+          <p className="text-amber-400 flex items-center gap-1.5">
+            <FiStar className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+            <span>Rating Google Maps: {data.rating} / 5.0</span>
+          </p>
           <p className="text-slate-300">Total Ulasan: {data.totalReviews}</p>
         </div>
       );

@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell,
 } from 'recharts';
+import { FiStar } from 'react-icons/fi';
 import { useTheme } from '../../../hooks/useTheme';
 
 export default function AspectGapChart({ aspectGap, loading }) {
@@ -39,8 +40,9 @@ export default function AspectGapChart({ aspectGap, loading }) {
           Celah Aspek vs Kompetitor
         </p>
         {maxGapAspect && (
-          <span className="text-[10px] bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 font-semibold px-2 py-0.5 rounded-full">
-            🌟 Peluang: {maxGapAspect.label || maxGapAspect.aspect}
+          <span className="inline-flex items-center gap-1 text-[10px] bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 font-semibold px-2 py-0.5 rounded-full">
+            <FiStar className="w-3 h-3 fill-green-600 dark:fill-green-400 shrink-0" aria-hidden="true" />
+            <span>Peluang: {maxGapAspect.label || maxGapAspect.aspect}</span>
           </span>
         )}
       </div>

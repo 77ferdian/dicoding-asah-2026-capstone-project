@@ -10,6 +10,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { FiInfo } from 'react-icons/fi';
 import { useLocale } from '../../contexts/LocaleContext';
 
 export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
@@ -304,9 +305,12 @@ export default function AspectBarChart({ aspectBreakdown, timeSeries }) {
       </div>
 
       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-        <span>
-          💡 Aspek <strong className="text-slate-700">{aspectNames[selectedAspect]}</strong>
-          {' '}memiliki sentimen positif <strong className="text-slate-700">{selectedPercentage}%</strong>.
+        <span className="inline-flex items-center gap-1.5">
+          <FiInfo className="text-amber-500 shrink-0" aria-hidden="true" />
+          <span>
+            Aspek <strong className="text-slate-700">{aspectNames[selectedAspect]}</strong>
+            {' '}memiliki sentimen positif <strong className="text-slate-700">{selectedPercentage}%</strong>.
+          </span>
         </span>
       </div>
     </div>

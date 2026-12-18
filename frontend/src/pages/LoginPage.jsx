@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiLock, FiUser, FiArrowRight, FiInfo } from 'react-icons/fi';
+import { FiLock, FiUser, FiArrowRight, FiInfo, FiAlertTriangle } from 'react-icons/fi';
 import { useLocale } from '../contexts/LocaleContext';
 import ThemeToggle from '../components/ThemeToggle';
 import { apiClient } from '../utils/api';
@@ -77,8 +77,9 @@ export default function LoginPage() {
 
           {/* Error Alert */}
           {errorMessage && (
-            <div className="p-3 mb-5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
-              ⚠️ {errorMessage}
+            <div className="p-3 mb-5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-start gap-2">
+              <FiAlertTriangle className="text-sm shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorMessage}</span>
             </div>
           )}
 

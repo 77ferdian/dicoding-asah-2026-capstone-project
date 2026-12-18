@@ -5,7 +5,7 @@
  */
 import React, { useState, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { FiSearch, FiMapPin, FiX } from 'react-icons/fi';
+import { FiSearch, FiMapPin, FiX, FiAlertTriangle } from 'react-icons/fi';
 import { geocodeAddress } from '../api/expansionApi';
 
 export default function CandidateSearch({ onSelectLocation, candidateCount, maxCandidates }) {
@@ -69,8 +69,9 @@ export default function CandidateSearch({ onSelectLocation, candidateCount, maxC
       </div>
 
       {isFull && (
-        <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
-          ⚠️ Maksimal {maxCandidates} kandidat. Hapus salah satu untuk menambah.
+        <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
+          <FiAlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Maksimal {maxCandidates} kandidat. Hapus salah satu untuk menambah.</span>
         </p>
       )}
 

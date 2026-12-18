@@ -6,7 +6,16 @@
  */
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { FiZap, FiRefreshCw, FiAlertCircle } from 'react-icons/fi';
+import {
+  FiZap,
+  FiRefreshCw,
+  FiAlertCircle,
+  FiCheck,
+  FiBarChart2,
+  FiStar,
+  FiAlertTriangle,
+  FiSearch,
+} from 'react-icons/fi';
 import { useInsight } from '../hooks/useInsight';
 
 const COOLDOWN_S = 10;
@@ -115,25 +124,30 @@ export default function AiInsightPanel({ candidateId, radius = 1000, savedInsigh
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {insight.cached && (
-                        <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
-                          ✓ Tersimpan (tanpa potong kuota API)
+                        <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
+                          <FiCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>Tersimpan (tanpa potong kuota API)</span>
                         </span>
                       )}
                       {insight.fallback && (
-                        <span className="text-[10px] bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-semibold">
-                          ⚡ Ringkasan otomatis (tanpa AI — kuota LLM penuh)
+                        <span className="inline-flex items-center gap-1 text-[10px] bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-semibold">
+                          <FiZap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>Ringkasan otomatis (tanpa AI — kuota LLM penuh)</span>
                         </span>
                       )}
                     </div>
                         {[
-                          { key: 'summary', icon: '📊', title: 'Ringkasan' },
-                          { key: 'opportunities', icon: '🌟', title: 'Peluang' },
-                          { key: 'risks', icon: '⚠️', title: 'Risiko' },
-                          { key: 'fieldVerification', icon: '🔍', title: 'Verifikasi Lapangan' },
-                        ].map(({ key, icon, title }) =>
+                          { key: 'summary', Icon: FiBarChart2, iconClass: 'text-indigo-500', title: 'Ringkasan' },
+                          { key: 'opportunities', Icon: FiStar, iconClass: 'text-emerald-500', title: 'Peluang' },
+                          { key: 'risks', Icon: FiAlertTriangle, iconClass: 'text-amber-500', title: 'Risiko' },
+                          { key: 'fieldVerification', Icon: FiSearch, iconClass: 'text-sky-500', title: 'Verifikasi Lapangan' },
+                        ].map(({ key, Icon, iconClass, title }) =>
                           insight[key] ? (
                               <div key={key} className="bg-white dark:bg-slate-800/80 rounded-xl p-3 shadow-sm border border-transparent dark:border-slate-700">
-                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">{icon} {title}</p>
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                                  <Icon className={`w-3.5 h-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />
+                                  <span>{title}</span>
+                                </p>
                                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{insight[key]}</p>
                               </div>
                               ) : null

@@ -14,6 +14,10 @@ import {
   FiChevronDown,
   FiInfo,
   FiSliders,
+  FiMapPin,
+  FiCheck,
+  FiX,
+  FiArrowRight,
 } from 'react-icons/fi';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -278,7 +282,10 @@ function ExpansionPageInner() {
           >
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">📍 Kandidat Lokasi</p>
+                <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <FiMapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />
+                  <span>Kandidat Lokasi</span>
+                </p>
                 <span className="text-[11px] font-semibold text-slate-400">
                   {candidates.length}/{MAX_CANDIDATES}
                 </span>
@@ -308,7 +315,10 @@ function ExpansionPageInner() {
               ) : (
                 /* Konfirmasi lokasi pending */
                 <div className="rounded-xl bg-indigo-50 border border-indigo-200 p-3 space-y-2">
-                  <p className="text-xs font-bold text-indigo-700">📌 Jadikan Kandidat Baru</p>
+                  <p className="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
+                    <FiMapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Jadikan Kandidat Baru</span>
+                  </p>
                   <input
                     type="text"
                     value={pendingLabel}
@@ -325,15 +335,23 @@ function ExpansionPageInner() {
                     <button
                       onClick={handleConfirmAdd}
                       disabled={candidatesQuery.add.isPending}
-                      className="flex-1 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
+                      className="flex-1 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition disabled:opacity-50 inline-flex items-center justify-center gap-1"
                     >
-                      {candidatesQuery.add.isPending ? 'Menyimpan…' : '✔ Simpan'}
+                      {candidatesQuery.add.isPending ? (
+                        'Menyimpan…'
+                      ) : (
+                        <>
+                          <FiCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Simpan</span>
+                        </>
+                      )}
                     </button>
                     <button
                       onClick={handleCancelAdd}
-                      className="flex-1 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-slate-200 transition"
+                      className="flex-1 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-slate-200 transition inline-flex items-center justify-center gap-1"
                     >
-                      ✖ Batal
+                      <FiX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Batal</span>
                     </button>
                   </div>
                 </div>
@@ -361,9 +379,11 @@ function ExpansionPageInner() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('compare')}
-                  className="w-full py-2 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 transition"
+                  className="w-full py-2 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 transition flex items-center justify-center gap-1.5"
                 >
-                  📊 Bandingkan {compareIds.length} Kandidat Terpilih →
+                  <FiBarChart2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Bandingkan {compareIds.length} Kandidat Terpilih</span>
+                  <FiArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -415,9 +435,10 @@ function ExpansionPageInner() {
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 absolute top-1.5 left-1/2 -translate-x-1/2" />
               {selectedCandidate ? (
-                <div className="text-left truncate">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                    📍 {selectedCandidate.label}
+                <div className="text-left min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 min-w-0">
+                    <FiMapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{selectedCandidate.label}</span>
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {analysisQuery.isFetching
