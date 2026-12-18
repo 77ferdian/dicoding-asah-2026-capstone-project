@@ -9,6 +9,7 @@ from typing import Annotated, Any
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from api.rate_limit import check_rate_limit
@@ -83,6 +84,36 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+def _custom_openapi():
+    """OpenAPI kustom: tambah security scheme X-API-Key supaya Swagger UI punya tombol Authorize."""
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        description=app.description,
+        version=app.version,
+        routes=app.routes,
+    )
+    schema.setdefault("components", {})["securitySchemes"] = {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "X-API-Key",
+            "description": "Nilai API_KEY layanan Gen-AI. Wajib bila API_KEY diset di env; kosongkan bila mode dev (auth mati).",
+        }
+    }
+    # Semua endpoint butuh X-API-Key KECUALI /health (public)
+    for path, item in schema["paths"].items():
+        for method, op in item.items():
+            if path != "/health":
+                op["security"] = [{"ApiKeyAuth": []}]
+    app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = _custom_openapi
 
 
 def verify_api_key(x_api_key: str | None = Header(default=None)):
@@ -571,7 +602,7 @@ def chat_feedback(body: FeedbackIn):
     return FeedbackOut(ok=True, logged=logged)
 
 
-@app.get("/metrics", tags=["system"])
+@app.get("/metrics", tags=["system"], dependencies=[Depends(verify_api_key)])
 def metrics():
-    """Snapshot in-memory metrics; open by default, protect before production if needed."""
+    """Snapshot in-memory metrics (membutuhkan X-API-Key bila API_KEY diset)."""
     return get_metrics_registry().snapshot()
