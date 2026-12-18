@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import PropTypes from 'prop-types';
-import { FiMapPin } from 'react-icons/fi';
+import { FiMapPin, FiHome, FiStar, FiShoppingBag } from 'react-icons/fi';
 import { formatDistance } from '../utils/format';
 
 export default function MapDataTable({
@@ -49,9 +49,19 @@ export default function MapDataTable({
           <tbody>
             {main && (
               <tr className="border-b border-slate-100 dark:border-slate-800 bg-orange-50/40 dark:bg-orange-950/20">
-                <td className="px-4 py-2.5 font-semibold text-orange-700 dark:text-orange-400">🍜 {main.name}</td>
+                <td className="px-4 py-2.5 font-semibold text-orange-700 dark:text-orange-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FiHome className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" aria-hidden="true" />
+                    <span>{main.name}</span>
+                  </span>
+                </td>
                 <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">Cabang Utama</td>
-                <td className="px-4 py-2.5 text-center font-bold text-slate-800 dark:text-slate-100">⭐ {main.rating}</td>
+                <td className="px-4 py-2.5 text-center font-bold text-slate-800 dark:text-slate-100">
+                  <span className="inline-flex items-center justify-center gap-1">
+                    <FiStar className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" aria-hidden="true" />
+                    <span>{main.rating}</span>
+                  </span>
+                </td>
                 <td className="px-4 py-2.5 text-center text-slate-600 dark:text-slate-300">{main.reviewCount}</td>
                 <td className="px-4 py-2.5 text-center text-slate-400 dark:text-slate-500">0 m</td>
                 <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">
@@ -75,9 +85,10 @@ export default function MapDataTable({
                     <button
                       type="button"
                       onClick={() => onSelectCandidate(cand.id)}
-                      className="text-left hover:underline"
+                      className="text-left hover:underline inline-flex items-center gap-1.5"
                     >
-                      📍 {cand.label}
+                      <FiMapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{cand.label}</span>
                     </button>
                   </td>
                   <td className="px-4 py-2.5 text-indigo-600 dark:text-indigo-400 font-medium">
@@ -102,7 +113,12 @@ export default function MapDataTable({
             ) : (
               competitors.map((c) => (
                 <tr key={c.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <td className="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">🏪 {c.name}</td>
+                  <td className="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">
+                    <span className="inline-flex items-center gap-1.5">
+                      <FiShoppingBag className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+                      <span>{c.name}</span>
+                    </span>
+                  </td>
                   <td className="px-4 py-2.5">
                     <span
                       className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
@@ -116,7 +132,12 @@ export default function MapDataTable({
                       {c.rating >= 4.3 ? 'Kuat' : c.rating >= 3.8 ? 'Sedang' : 'Lemah'}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-center font-semibold text-slate-700 dark:text-slate-200">⭐ {c.rating}</td>
+                  <td className="px-4 py-2.5 text-center font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="inline-flex items-center justify-center gap-1">
+                      <FiStar className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" aria-hidden="true" />
+                      <span>{c.rating}</span>
+                    </span>
+                  </td>
                   <td className="px-4 py-2.5 text-center text-slate-600 dark:text-slate-300">{c.reviewCount}</td>
                   <td className="px-4 py-2.5 text-center text-slate-600 dark:text-slate-300">
                     {c.distanceM != null ? formatDistance(c.distanceM) : '—'}

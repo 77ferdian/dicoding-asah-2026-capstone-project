@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { useSearchParams } from 'react-router-dom';
-import { FiFilter, FiRotateCcw, FiCalendar } from 'react-icons/fi';
+import { FiFilter, FiRotateCcw, FiCalendar, FiTag } from 'react-icons/fi';
 import { useLocale } from '../../contexts/LocaleContext';
 
 export default function FilterBar({ onReset }) {
@@ -47,17 +47,20 @@ export default function FilterBar({ onReset }) {
 
       <div className="flex flex-wrap items-center gap-2.5">
         {/* Dropdown Aspek */}
-        <select
-          value={aspect}
-          onChange={handleAspectChange}
-          className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition cursor-pointer"
-        >
-          <option value="">🎯 {t.allAspects}</option>
-          <option value="rasa">🍜 {t.aspectRasa}</option>
-          <option value="harga">💰 {t.aspectHarga}</option>
-          <option value="pelayanan">🤝 {t.aspectPelayanan}</option>
-          <option value="tempat">📍 {t.aspectTempat}</option>
-        </select>
+        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-orange-500/20 focus-within:border-orange-500 transition">
+          <FiTag className="text-slate-400 text-xs shrink-0" aria-hidden="true" />
+          <select
+            value={aspect}
+            onChange={handleAspectChange}
+            className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+          >
+            <option value="">{t.allAspects}</option>
+            <option value="rasa">{t.aspectRasa}</option>
+            <option value="harga">{t.aspectHarga}</option>
+            <option value="pelayanan">{t.aspectPelayanan}</option>
+            <option value="tempat">{t.aspectTempat}</option>
+          </select>
+        </div>
 
         {/* Date Inputs */}
         <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
