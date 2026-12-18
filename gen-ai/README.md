@@ -69,14 +69,16 @@ Menggunakan data penuh dengan `class_weight="balanced"` mengungguli *undersampli
 
 `generative/vector_store.py` menyediakan **ChromaDB persistent** untuk dua koleksi:
 
-- `reviews`: dokumen `clean_text`/ulasan bersih, metadata `business_id`, `business_name`, `is_main`, `stars`, `review_date`, `aspek_sentimen`, `external_review_id`, serta `place_id`/`address`.
-- `business_profiles`: profil bisnis + kompetitor + ringkasan (`pros`, `cons`, `dominant_keywords`, `summary_text`, `summary`), metadata `business_id`, `name`, `is_main`, `place_id`, `address`, `rating`.
+- `reviews_gemini001_768`: dokumen `clean_text`/ulasan bersih, metadata `business_id`, `business_name`, `is_main`, `stars`, `review_date`, `aspek_sentimen`, `external_review_id`, serta `place_id`/`address`.
+- `business_profiles_gemini001_768`: profil bisnis + kompetitor + ringkasan (`pros`, `cons`, `dominant_keywords`, `summary_text`, `summary`), metadata `business_id`, `name`, `is_main`, `place_id`, `address`, `rating`.
 
-Embedding model:
+Embedding model (produksi, satu-satunya):
 
 ```text
-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+gemini-embedding-001 (768 dimensi, L2-normalized, via GEMINI_API_KEY)
 ```
+
+Tidak ada model embedding lokal: `sentence-transformers` dan `torch` sengaja tidak dipasang (lihat `requirements.txt`). Dokumen di-embed dengan task type `RETRIEVAL_DOCUMENT` dan query dengan `RETRIEVAL_QUERY` (`generative/embeddings.py`). Jika embedding gagal (kuota/timeout/error), retrieval jatuh ke pencarian kata kunci (`keyword_fallback`).
 
 Konfigurasi:
 

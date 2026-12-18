@@ -1,8 +1,11 @@
 # 05 — AI/ML Service (FastAPI + Gemini RAG)
 
+> ⚠️ **Dokumen rencana awal — sudah digantikan implementasi aktual.**
+> ABSA yang terimplementasi adalah **TF-IDF + LinearSVC** (`gen-ai/src/predict.py`, model `joblib` di `gen-ai/models/`), bukan IndoBERT/PyTorch seperti direncanakan di bawah. Embedding RAG produksi **hanya Gemini `gemini-embedding-001` (768 dimensi)** — tidak ada model embedding lokal (`sentence-transformers`/`torch`/`transformers` tidak dipasang; lihat `gen-ai/requirements.txt` dan `gen-ai/generative/embeddings.py`). Contoh kode IndoBERT/torch di dokumen ini adalah rencana awal (24 Nov 2026) dan **jangan diikuti**; dokumentasi aktual ada di `gen-ai/README.md` dan `gen-ai/CHATBOT_INTEGRATION.md`.
+
 **Penanggung Jawab**: Sabilah Amiruddin (AI Engineer)  
 **Framework**: FastAPI (Python 3.11)  
-**Model**: IndoBERT / ABSA (Aspect-Based Sentiment Analysis)  
+**Model**: IndoBERT / ABSA (Aspect-Based Sentiment Analysis) — *rencana awal, lihat catatan di atas*  
 **GenAI**: Gemini API (via backend Express.js)
 
 ---
