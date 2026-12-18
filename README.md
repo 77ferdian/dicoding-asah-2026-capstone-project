@@ -336,3 +336,17 @@ dicoding-asah-2026-capstone-project/
 │   └── dashboard_capstone/
 └── implementation-plan/            # Dokumen arsitektur, kontrak API, dan checklist
 ```
+
+
+---
+
+## 12. Tim Pengembang (A26-CS065)
+
+| ID | Nama | Peran |
+| :--- | :--- | :--- |
+| `FS296B6Y0610` | Ferdian | AI Full-Stack Developer |
+| `FS296B6Y1417` | Panji Arya Maulana | AI Full-Stack Developer |
+| `FS296B6Y0093` | Ahmad Ghilman | AI Full-Stack Developer |
+| `DS284B6X0213` | Annisa Ramadhani | Data Science Specialist |
+| `DS284B6X1783` | Yanaka Sofia Pardede | Data Science Specialist |
+| `AE013B6Y1611` | Sabilah Amiruddin | Next-Gen AI Engineer |
