@@ -4,7 +4,7 @@ import { useTheme } from '../hooks/useTheme';
 export default function DashboardPage() {
   const { resolvedTheme } = useTheme();
   const baseUrl =
-    import.meta.env.VITE_STREAMLIT_URL || 'http://localhost:8501/?embed=true';
+    import.meta.env.VITE_STREAMLIT_URL || '/dashboard/?embed=true';
 
   const themeOption = resolvedTheme === 'dark' ? 'dark_theme' : 'light_theme';
 
