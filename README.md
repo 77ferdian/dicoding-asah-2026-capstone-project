@@ -150,12 +150,14 @@ Seluruh model klasifikasi dilatih sendiri dari awal menggunakan fitur `TfidfVect
 
 ### B. Dashboard Analitik (Streamlit)
 
-- **Ringkasan:** Indikator performa utama (KPI), rangkuman temuan otomatis, tren volume, dan riwayat rating tahunan.
-- **Ringkasan Aspek:** Analisis proporsi ulasan positif/negatif per aspek, tabel metrik terperinci, dan kurasi contoh komentar pelanggan asli.
-- **Sentimen Menurut Waktu:** Penelusuran bertingkat (_drill-down_) interaktif dari tahun ke bulan hingga tanggal spesifik beserta daftar ulasan harian.
-- **Perbandingan Bisnis:** Komparasi metrik ulasan antarbisnis bakso di Surabaya disertai grafik tren dan fitur unduh CSV.
-- **Jelajah Ulasan:** Penyaringan ulasan multi-parameter (bisnis, rentang tahun, bintang, kata kunci, label aspek) dilengkapi fitur ekspor hasil ke CSV.
-- **Metodologi & Kualitas Data:** Dokumentasi alur data, batasan analisis, definisi rumus metrik, hasil audit kualitas dataset, serta kamus data.
+Dashboard analitik dikembangkan menggunakan Streamlit untuk menyajikan hasil pengolahan dan analisis data ulasan pelanggan secara interaktif. Dashboard ini membantu pengguna memahami kondisi bisnis, memantau tren ulasan, mengevaluasi sentimen pelanggan, serta membandingkan performa bisnis bakso di Surabaya.
+Fitur utama yang tersedia meliputi:
+- **Ringkasan Bisnis:** Menampilkan indikator kinerja utama (*Key Performance Indicators/KPI*), ringkasan temuan penting, tren jumlah ulasan, serta riwayat rating pelanggan berdasarkan periode waktu tertentu.
+- **Analisis Sentimen Berdasarkan Aspek:** Menyajikan distribusi sentimen positif, negatif, dan netral pada setiap aspek bisnis, dilengkapi tabel metrik terperinci serta contoh komentar pelanggan untuk memberikan gambaran mengenai pengalaman dan penilaian pelanggan.
+- **Tren Sentimen Berdasarkan Waktu:** Menyediakan visualisasi perkembangan sentimen pelanggan secara berkala melalui fitur *drill-down* interaktif, mulai dari tingkat tahunan, bulanan, hingga tanggal tertentu, termasuk daftar ulasan pada periode yang dipilih.
+- **Perbandingan Bisnis:** Menyajikan perbandingan metrik ulasan antarbisnis bakso di Surabaya melalui grafik dan visualisasi tren, sehingga pengguna dapat melihat perbedaan performa berdasarkan data ulasan pelanggan. Hasil perbandingan juga dapat diunduh dalam format CSV.
+- **Eksplorasi Ulasan Pelanggan:** Memungkinkan pengguna menelusuri dan menyaring data ulasan berdasarkan bisnis, rentang tahun, rating, kata kunci, serta label aspek. Fitur ini dilengkapi dengan opsi ekspor data ke format CSV untuk mendukung analisis lebih lanjut.
+- **Metodologi dan Kualitas Data:** Menyediakan dokumentasi mengenai alur pengolahan data, metodologi analisis, batasan penggunaan data, definisi metrik, hasil audit kualitas dataset, serta kamus data (*data dictionary*) sebagai bentuk transparansi proses analisis.
 
 ### C. Backend & Pengolahan Data (Express.js)
 
