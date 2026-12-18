@@ -189,7 +189,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-**Catatan**: `gen-ai/generative` tidak pernah mengimpor `sentence-transformers`. Package tersebut masih terdaftar di `gen-ai/requirements.txt` tapi **bukan dipakai** oleh modul embedding.
+**Catatan**: `gen-ai/generative` tidak pernah mengimpor `sentence-transformers`, dan package tersebut **tidak terdaftar** di `gen-ai/requirements.txt` (sengaja tidak dipasang agar image ringan). Satu-satunya embedding produksi adalah Gemini `gemini-embedding-001` (768 dimensi); lihat `generative/embeddings.py`.
 
 ---
 

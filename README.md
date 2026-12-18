@@ -72,7 +72,7 @@ Berikut adalah profil bisnis utama dan 5 kompetitor utama yang dibandingkan di d
 | Kamus slang | Kamus | `gen-ai/resources/slang_dictionary.json` (disusun tim untuk normalisasi bahasa gaul/Jawa-Surabaya) |
 | Kamus stemming | Kamus | `gen-ai/resources/stemming_lemmatization_dictionary.json` (873 entri) + `Sastrawi==1.0.1` |
 | ML & NLP (`gen-ai/`) | Library | `scikit-learn==1.6.1`, `Sastrawi==1.0.1`, `numpy==2.2.1`, `joblib==1.4.2`, `fastapi==0.115.6`, `uvicorn==0.34.0` |
-| RAG & LLM (`gen-ai/`) | Library & API | `chromadb==0.6.3`, `sentence-transformers==3.1.1`, `google-genai==3.7.0` (utama), `groq==1.7.0` (fallback) — hanya untuk insight, ringkasan, dan chatbot |
+| RAG & LLM (`gen-ai/`) | Library & API | `chromadb==0.6.3`, `google-genai==3.7.0` (embedding `gemini-embedding-001` 768-dim + LLM utama), `groq==1.7.0` (fallback LLM) — hanya untuk insight, ringkasan, dan chatbot. Tidak ada model embedding lokal (`sentence-transformers`/`torch` sengaja tidak dipasang) |
 | Backend & DB (`backend/`) | Stack | `express==4.18.3`, `pg==8.11.5` (PostgreSQL Medallion), `redis==6.4.0`, `jsonwebtoken`, `bcrypt`, `joi`, `apify-client` |
 | Frontend (`frontend/`) | Stack | `react==18.3.1`, `vite==5.4.11`, `tailwindcss==3.4.16`, `@tanstack/react-query`, `@react-google-maps/api`, `recharts` |
 
@@ -159,7 +159,7 @@ Seluruh model klasifikasi dilatih sendiri dari awal menggunakan fitur `TfidfVect
 
 ### D. Fitur Generatif & Chatbot (FastAPI + RAG)
 - **Klasifikasi Permintaan (Intent Routing):** Menyaring pertanyaan pengguna ke dalam 4 kategori (sentimen, saran bisnis, kompetitor, luar konteks) serta memproses sapaan dan bantuan secara instan tanpa memanggil LLM.
-- **Pencarian Kontekstual (RAG):** Mengambil bukti kutipan ulasan relevan menggunakan ChromaDB Vector Store (`gemini-embedding-001` / `paraphrase-multilingual-MiniLM-L12-v2`).
+- **Pencarian Kontekstual (RAG):** Mengambil bukti kutipan ulasan relevan menggunakan ChromaDB Vector Store dengan embedding Gemini `gemini-embedding-001` (768 dimensi, L2-normalized). Tidak ada model embedding lokal; jika embedding gagal (kuota/timeout/error), retrieval jatuh ke pencarian kata kunci (`keyword_fallback`).
 - **Sintesis Jawaban:** Menyusun ringkasan objektif berbasis data riil menggunakan model Google Gemini sebagai penyedia utama dan Groq sebagai cadangan otomatis saat kuota habis.
 
 ---

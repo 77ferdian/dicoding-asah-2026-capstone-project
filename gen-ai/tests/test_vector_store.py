@@ -16,7 +16,7 @@ from generative.vector_store import (
 
 
 def _toy_embedding(texts: list[str]) -> list[list[float]]:
-    """Embedding deterministik ringan untuk test; produksi memakai SentenceTransformer."""
+    """Embedding deterministik ringan untuk test; produksi memakai Gemini `gemini-embedding-001`."""
     return [[1.0, 0.0] for _ in texts]
 
 
