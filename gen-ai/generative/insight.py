@@ -779,9 +779,9 @@ def _format_business_profiles(profiles: Sequence[Mapping[str, Any]]) -> str:
         if rating_value in (None, ""):
             rating_value = metadata.get("stars")
         rating = "" if rating_value in (None, "") else rating_value
-        pros = metadata.get("pros") or ""
-        cons = metadata.get("cons") or ""
-        dominant_keywords = metadata.get("dominant_keywords") or ""
+        pros = _clip_text(str(metadata.get("pros") or ""), 300)
+        cons = _clip_text(str(metadata.get("cons") or ""), 300)
+        dominant_keywords = _clip_text(str(metadata.get("dominant_keywords") or ""), 150)
         lines.append(
             "\n".join(
                 [
@@ -998,28 +998,42 @@ def generate_insight(
         vector_store=vector_store,
     )
 
-    evidence = _format_evidence(
-        retrieval_result.items, limit=max(1, int(evidence_limit))
-    )
-    if intent == "analisis_kompetitor":
-        evidence = evidence + _format_business_profiles(retrieval_result.profiles)
-    if not retrieval_result.items:
-        evidence = _EMPTY_EVIDENCE + _format_business_profiles(
-            retrieval_result.profiles
-        )
     evidence_source = _retrieval_source(retrieval_result)
     warnings = list(retrieval_result.warnings)
 
-    context = {
-        "question": question,
-        "business_name": business_name,
-        "aspect": aspect,
-        "time_range": time_range,
-        "statistik": json.dumps(prompt_stats, ensure_ascii=False),
-        "evidence": evidence,
-    }
-    prompt = render(intent, context) + _OUTPUT_JSON
     client = llm_client or LLMClient(transport=transport)
+    evidence_items = list(retrieval_result.items)
+    profiles = list(getattr(retrieval_result, "profiles", []) or [])
+
+    def _render_prompt(items: list, profs: list, stats: Mapping[str, Any]) -> str:
+        ev_text = _format_evidence(items, limit=max(1, int(evidence_limit)))
+        if intent == "analisis_kompetitor":
+            ev_text = ev_text + _format_business_profiles(profs)
+        if not items:
+            ev_text = _EMPTY_EVIDENCE + _format_business_profiles(profs)
+        ctx = {
+            "question": question,
+            "business_name": business_name,
+            "aspect": aspect,
+            "time_range": time_range,
+            "statistik": json.dumps(stats, ensure_ascii=False),
+            "evidence": ev_text,
+        }
+        return render(intent, ctx) + _OUTPUT_JSON
+
+    prompt = _render_prompt(evidence_items, profiles, prompt_stats)
+    # Prompt rakitan (template + statistik + bukti + profil) harus muat di
+    # batas LLMClient; kurangi profil/bukti dari belakang bila melebihi.
+    max_prompt_chars = int(getattr(client, "max_prompt_chars", 8000) or 8000)
+    while len(prompt) > max_prompt_chars and (profiles or evidence_items):
+        if profiles:
+            profiles = profiles[:-1]
+        else:
+            evidence_items = evidence_items[:-1]
+        prompt = _render_prompt(evidence_items, profiles, prompt_stats)
+    if len(prompt) > max_prompt_chars and "per_business" in prompt_stats:
+        prompt_stats = {k: v for k, v in prompt_stats.items() if k != "per_business"}
+        prompt = _render_prompt(evidence_items, profiles, prompt_stats)
     raw = client.generate(prompt)
     insight = _parse_insight(raw)
 
