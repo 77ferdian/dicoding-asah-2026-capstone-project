@@ -350,8 +350,9 @@ def page_compare(t: dict) -> None:
     ui.section("Tabel perbandingan")
     show = bc[["business_short", "business_role", "total_reviews", "reviews_with_text", "text_coverage_percent",
                "average_stars", "earliest_review", "latest_review"]].copy()
-    show["earliest_review"] = show["earliest_review"].str[:10]
-    show["latest_review"] = show["latest_review"].str[:10]
+    # Kolom tanggal bisa berupa string (CSV) atau date/datetime (DB) -> normalkan dulu.
+    for _col in ("earliest_review", "latest_review"):
+        show[_col] = pd.to_datetime(show[_col], errors="coerce", utc=True).dt.strftime("%Y-%m-%d")
     show["business_role"] = show["business_role"].map({"Main Business": "Bisnis utama", "Competitor": "Pesaing"})
     show.columns = ["Bisnis", "Peran", "Total ulasan", "Ulasan bertulis", "% bertulis", "Rating rata-rata",
                     "Ulasan pertama", "Ulasan terakhir"]
