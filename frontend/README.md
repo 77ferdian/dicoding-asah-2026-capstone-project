@@ -1,29 +1,74 @@
 # Frontend — Lintang Bakso Review Analytics
 
-Aplikasi Single Page Application (SPA) berbasis **React 18**, **Vite**, dan **Tailwind CSS** untuk dashboard analitik sentimen ulasan, komparasi kompetitor, serta evaluasi ekspansi cabang **Lintang Bakso**.
+Aplikasi SPA berbasis React 18 dan Vite untuk dashboard analitik sentimen ulasan, benchmarking kompetitor, dan evaluasi ekspansi cabang Lintang Bakso.
 
-## Tech Stack
+## Teknologi
 
-- **Framework & Build Tool:** React 18, Vite
-- **Styling:** Tailwind CSS
-- **Routing:** React Router v6
-- **Data Fetching & State:** Axios, TanStack React Query, Context API (`ThemeContext`, `LocaleContext`)
-- **Visualisasi & Peta:** Recharts, Google Maps (`@react-google-maps/api`)
+- React 18 dan React Router 6
+- Vite 5
+- Tailwind CSS
+- TanStack React Query dan Axios
+- Recharts
+- Google Maps dan Leaflet/React Leaflet
+- Vitest dan Testing Library
 
-## Struktur Folder (`src/`)
+## Struktur utama
 
-- `components/` — Komponen UI bersama yang dapat digunakan ulang lintas halaman (termasuk `ProtectedRoute`, layout, dan navigasi).
-- `contexts/` — Pengelolaan *state* global menggunakan React Context API (`ThemeContext` untuk tema gelap/terang dan `LocaleContext` untuk bahasa).
-- `data/` — Data statis dan *mock data* untuk pengembangan antarmuka saat mode `VITE_USE_MOCK` diaktifkan.
-- `features/` — Modul fitur terisolasi berdasarkan domain, khususnya `features/expansion/` yang berisi `api/`, `hooks/`, `components/` (`ExpansionMap`, `CandidateSearch`, `WeightEditor`, `CompareTable`, `ScoreBreakdown`, `AiInsightPanel`), `pages/` (`ExpansionPage`), `utils/`, dan `__tests__/`.
-- `hooks/` — *Custom hooks* React yang digunakan di berbagai komponen/halaman.
-- `pages/` — Halaman utama aplikasi (`LoginPage`, `DashboardPage`, dan `BenchmarkingPage`).
-- `test/` — Konfigurasi dan *setup* pengujian unit/komponen.
-- `utils/` — Utilitas pendukung, termasuk instance `axios` (`api.js`) dengan *interceptor* token JWT dan mekanisme *refresh token* otomatis.
+- `src/pages/` — halaman login, dashboard, dan benchmarking.
+- `src/features/expansion/` — pencarian kandidat, peta, perbandingan, skor, dan insight ekspansi.
+- `src/components/` — komponen UI bersama, navigasi, chart, dan chat AI.
+- `src/contexts/` — konteks tema dan bahasa.
+- `src/utils/` — klien API dan pengelolaan token autentikasi.
+- `src/data/mockData.js` — data mock untuk pengembangan frontend.
+- `src/test/` dan `src/**/__tests__/` — konfigurasi serta pengujian unit/komponen.
 
-## Cara Menjalankan (Lokal)
+## Prasyarat
+
+- Node.js 20 direkomendasikan.
+- Backend aktif di `http://localhost:5000` untuk mode tanpa mock.
+
+## Menjalankan lokal
 
 ```bash
-npm install
+cd frontend
+npm ci
+cp .env.example .env
 npm run dev
 ```
+
+Aplikasi tersedia di `http://localhost:5173`.
+
+### Konfigurasi environment
+
+Salinan `.env.example` berisi variabel berikut:
+
+| Variabel | Keterangan |
+| --- | --- |
+| `VITE_API_URL` | Base URL backend, default `http://localhost:5000`. |
+| `VITE_USE_MOCK` | `true` memakai data mock; `false` memakai backend. |
+| `VITE_GOOGLE_MAPS_API_KEY` | API key Google Maps untuk peta ekspansi. |
+| `VITE_STREAMLIT_URL` | URL dashboard Streamlit yang ditampilkan pada halaman Dashboard. |
+
+Untuk pengembangan yang terhubung ke backend:
+
+```dotenv
+VITE_API_URL=http://localhost:5000
+VITE_USE_MOCK=false
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key
+VITE_STREAMLIT_URL=http://localhost:8501/?embed=true
+```
+
+Jika `VITE_USE_MOCK` tidak disetel, frontend juga menggunakan mode mock secara default. Ubah menjadi `false` untuk memakai API.
+
+Variabel `VITE_*` ditanam saat proses build/development Vite dijalankan; restart server setelah mengubah `.env`.
+
+## Perintah
+
+```bash
+npm run dev      # development server
+npm run build    # production build ke dist/
+npm run preview  # preview hasil build
+npm test         # menjalankan Vitest
+```
+
+Halaman utama meliputi `/login`, `/` (dashboard), `/benchmarking`, dan `/expansion`.

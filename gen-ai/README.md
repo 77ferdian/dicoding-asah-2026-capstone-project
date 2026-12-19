@@ -2,6 +2,9 @@
 
 Layanan API untuk analisis sentimen berbasis aspek (*Aspect-Based Sentiment Analysis* / ABSA) pada ulasan pelanggan UMKM bakso.
 
+## 🔗 Sumber Daya
+* [Google Drive - Gen AI](https://drive.google.com/drive/folders/1CIot9A-0KuKgrvfmQtMMYzYka6AgWzRh)
+
 ## 🎯 Aspek & Label
 Model memprediksi 4 aspek secara independen:
 * **Aspek:** `rasa`, `tempat`, `harga`, `pelayanan`
