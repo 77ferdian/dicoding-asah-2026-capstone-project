@@ -28,8 +28,9 @@ Seluruh fitur analitik dan AI dilayani melalui arsitektur terintegrasi:
 [ PostgreSQL (Medallion: raw → staging → analytics) ] └── Chatbot & Insight (Gemini + Groq fallback)
 ```
 
-- **Demo API:** `[URL deploy]`
-- **Swagger / OpenAPI:** `[URL deploy]/docs` (lokal: `http://localhost:8000/docs`)
+- **Demo Aplikasi:** [https://34.128.106.48.sslip.io](https://34.128.106.48.sslip.io/)
+- **Demo API:** [https://34.128.106.48.sslip.io/api/health](https://34.128.106.48.sslip.io/api/health)
+- **Swagger / OpenAPI:** [https://34.128.106.48.sslip.io/docs](https://34.128.106.48.sslip.io/docs) (lokal: `http://localhost:8000/docs`)
 
 > _Prototype untuk demonstrasi dan validasi capstone, belum ditujukan untuk operasional produksi penuh._
 
